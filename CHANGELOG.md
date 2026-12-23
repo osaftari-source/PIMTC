@@ -1,5 +1,9 @@
 # Changelog
 
+## pimtc-v17.0.3: One swipe, one section
+- On phones, each swipe on Home stops at the next section, however hard the swipe. Long lists still scroll freely.
+- Removed the dark strip at the bottom of the screen when the address bar hides.
+
 ## pimtc-v17.0.2: Camera focus
 - On Home, the court and net go out of focus when the ball is close to the camera and sharpen as it moves away.
 
