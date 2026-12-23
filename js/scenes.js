@@ -48,7 +48,7 @@ window.Scenes = (() => {
   // ---------- Scenes. In the opening scene, u counts screens scrolled
   const sky = $('.sky');
   let play, serve, about, rally, floor, champs, people, flood, lines, numbers, names, court, photos, flows;
-  const LINES = [[.8, 1.62], [1.7, 2.8]];                 // when each line of the story comes and goes
+  const LINES = [[.8, 1.66], [1.7, 2.8]];                 // when each line of the story comes and goes
   const collect = home => {
     [play, serve, about, rally, floor, champs, people, flood, court] = ['.play', '.serve', '.about', '.rally', '.floor', '.champs', '.people', '.flood', '.play .court'].map(q => $(q, home));
     lines = $$('p', about).map(p => {
@@ -63,10 +63,37 @@ window.Scenes = (() => {
   const HITS = [3.1, 3.9, 4.7], LAST = 10.7;
   let stops = [];
 
+  // ---------- On touch screens a swipe stops at the next scene, however hard the flick (see .stop in the CSS)
+  const SCENE_STOPS = [0, 1.36, 2.45, 3.35, 4.15, 4.86, 6.3, 7.55, 9.1, 10.55], PHOTO_STOPS = [.27, .67];
+  const placeStops = () => {
+    const box = $('.home'), top = box.getBoundingClientRect().top + scrollY, list = SCENE_STOPS.map(u => [u * vh]);
+    for (const f of flows) {
+      if (f.matches('.join')) list.push(...PHOTO_STOPS.map(p => [at.people.top + at.people.len * p]), [f.at.top + f.at.len / 2]);
+      else if (!f.matches('.titles')) list.push([f.at.top, f.matches('.links') ? document.body.getBoundingClientRect().bottom + scrollY - f.at.top : f.at.end - f.at.top]);   // full height, so a long list still scrolls freely
+      else {                                               // one stop per scoreboard, where it comes to rest on the stack
+        const head = $('h2', f).getBoundingClientRect();
+        let y = head.bottom + scrollY;
+        for (const b of $$('.board', f)) {
+          const style = getComputedStyle(b);
+          y += parseFloat(style.marginTop);
+          list.push([b === $('.board', f) ? head.top + scrollY - 84 : y - parseFloat(style.top)]);   // the first one keeps the heading in view
+          y += b.offsetHeight;
+        }
+      }
+    }
+    const marks = $$('.stop', box);
+    if (marks.length !== list.length) {
+      for (const m of marks) m.remove();
+      marks.length = 0;
+      for (const _ of list) marks.push(box.appendChild(Object.assign(document.createElement('i'), { className: 'stop' })));
+    }
+    list.forEach(([y, tall = 1], i) => { marks[i].style.top = Math.round(y - top) + 'px'; marks[i].style.height = Math.floor(tall) + 'px'; });
+  };
+
   const DEEP = '#061429';
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const measure = () => {
-    vw = root.clientWidth; vh = innerHeight;
+    vw = root.clientWidth; vh = moves ? $('.pin', play).offsetHeight : innerHeight;   // the pin keeps its height when the address bar hides
     const box = el => { const r = el.getBoundingClientRect(); return { top: r.top + scrollY, len: r.height - vh, end: r.bottom + scrollY }; };
     at = { play: box(play), people: box(people) };
     textEnd = $('p', serve).offsetTop + $('p', serve).offsetHeight;
@@ -85,6 +112,7 @@ window.Scenes = (() => {
       before = now;
     }
     stops = list.map(([y, a, b]) => [y, rgb(a), rgb(b)]);
+    if (moves) placeStops();
   };
 
   const drawSky = s => {
@@ -154,7 +182,7 @@ window.Scenes = (() => {
       const last = i === flows.length - 1;
       set(f.firstElementChild, '--vis', Math.min(1 - part(enter, vh * .55, vh * .85), last ? 1 : part(leave, vh * .1, vh * .45)));
     });
-    for (const { el, top } of rows) set(el, '--p', part(s, top - vh * .85, top - vh * .4));
+    for (const { el, top } of rows) set(el, '--p', part(s, top - vh * .95, top - vh * .7));
   };
 
   // ---------- Where the ball is for a given scroll position. It never leaves the scene
@@ -205,7 +233,7 @@ window.Scenes = (() => {
     const target = scrollY;
     const dt = Math.min(.05, (now - before) / 1000 || .016);
     before = now;
-    shown = Math.abs(target - shown) > vh * 2.5 ? target : mix(shown, target, 1 - Math.exp(-dt * 9));   // glide after the finger
+    shown = Math.abs(target - shown) > vh * 2.5 ? target : mix(shown, target, 1 - Math.exp(-dt * 7));   // glide after the finger
     if (Math.abs(target - shown) < .4) shown = target;
     drawScenes(shown);
     const b = ball && ballAt(shown);

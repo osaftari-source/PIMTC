@@ -63,14 +63,14 @@ a,button{ touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .rally span{ display:block; margin-top:22px; font-size:clamp(21px,2.4vw,32px); font-weight:600; }
 .floor{ display:none; }
 .moves .play{ height:1170vh; }
-.moves .play > .pin{ position:sticky; top:0; height:100vh; height:100svh; overflow:hidden; perspective:1300px; }
+.moves .play > .pin{ position:sticky; top:0; height:100vh; height:100lvh; overflow:hidden; perspective:1300px; }
 .moves .play :is(.serve,.about,.rally,.champs){ position:absolute; inset:0; background:none; }
 .moves .serve{ opacity:calc(1 - var(--out,0)); transform:translateY(calc(var(--out,0)*-24vh)); }
 .moves .serve .still-crest{ display:none; }
 .moves .about{ display:grid; align-content:start; padding-top:37svh; }
 .moves .about p{ grid-area:1 / 1; margin:0; opacity:calc(1 - var(--gone,0)); transform:translateY(calc(var(--gone,0)*-9vh)); }
 .moves .about .w{ display:inline-block; opacity:var(--on,0); transform:translateY(calc((1 - var(--on,0))*.45em)); }
-.moves .floor{ display:block; position:absolute; left:-60px; right:-60px; top:0; height:calc(100% + 60px); transform:translateY(calc(var(--line,.94)*100svh)); border-top:7px solid rgba(255,255,255,var(--edge-on,1)); }
+.moves .floor{ display:block; position:absolute; left:-60px; right:-60px; top:0; height:calc(100% + 60px); transform:translateY(calc(var(--line,.94)*100lvh)); border-top:7px solid rgba(255,255,255,var(--edge-on,1)); }
 .moves .floor::before{ content:""; position:absolute; inset:0 0 -2px; background:var(--apron); opacity:var(--fill,0); }
 .moves .floor::after{ content:""; position:absolute; inset:0 0 auto; height:28px; opacity:calc(.5*(1 - var(--fill,0))); background:repeating-linear-gradient(90deg,var(--chalk) 0 1px,transparent 1px 11px),repeating-linear-gradient(var(--chalk) 0 1px,transparent 1px 9px); -webkit-mask:linear-gradient(#000,transparent); mask:linear-gradient(#000,transparent); }
 .moves .rally ol{ position:absolute; inset:50% 0 0; padding:0; display:block; opacity:calc(1 - var(--out,0)); }
@@ -79,6 +79,14 @@ a,button{ touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .moves .rally li.on{ visibility:visible; }
 .moves .rally li.on b{ animation:hit .38s cubic-bezier(.2,1.5,.4,1); }
 @keyframes hit{ from{ transform:scale(1.12,.62) translateY(16%); } }
+
+/* On touch screens each swipe stops at the next scene. The marks are placed by scenes.js */
+.stop{ display:none; }
+@media (pointer:coarse){
+  html.moves{ scroll-snap-type:y mandatory; }
+  .moves .home{ position:relative; }
+  .moves .stop{ display:block; position:absolute; left:0; width:1px; pointer-events:none; scroll-snap-align:start; scroll-snap-stop:always; }
+}
 
 /* 4. The court opens at the net */
 .court{ position:absolute; inset:0; transform-style:preserve-3d; }
@@ -161,7 +169,7 @@ a,button{ touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .board dd{ width:clamp(74px,12vw,150px); aspect-ratio:5/6; display:grid; place-items:center; background:linear-gradient(#17375F 49.4%,var(--deep) 49.4% 50.6%,#122D50 50.6%); font:800 clamp(56px,9vw,116px)/1 var(--display); }
 .board .win dt,.board .win dd{ color:var(--gold); }
 .moves .titles.flow{ padding-bottom:8vh; }
-.moves .posters.flow{ padding-block:10vh 20vh; }
+.moves .posters.flow{ padding-block:max(10vh,84px) 20vh; }
 .moves .posters .inner{ max-width:none; }
 .moves .links.flow{ padding-block:12vh 0; }
 .moves .links .inner{ max-width:none; }
@@ -176,7 +184,7 @@ a,button{ touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .people figcaption{ padding:14px var(--edge) 26px; font-weight:600; font-size:19px; }
 .moves .people{ height:480vh; }
 .moves .people{ background:none; }
-.moves .people .pin{ position:sticky; top:0; height:100vh; height:100svh; overflow:hidden; }
+.moves .people .pin{ position:sticky; top:0; height:100vh; height:100lvh; overflow:hidden; }
 .flood{ display:none; }
 .moves .flood{ display:block; position:absolute; inset:0; background:var(--ball); clip-path:circle(calc(var(--grow,0)*75vmax) at 50% 50%); }
 .moves .people figure{ position:absolute; inset:0; background:var(--ball); clip-path:circle(calc(var(--grow,0)*75vmax) at var(--at)); }
