@@ -1,5 +1,8 @@
 # Changelog
 
+## pimtc-v17.0.1: No install message
+- Removed the "Install PIMTC" message. The site still works offline.
+
 ## pimtc-v17.0.0: New website
 - New design from scratch: navy evening, blue court, yellow ball, gold only for the crest and champions. Besley headings and Figtree text.
 - Home is one long scroll. A 3D tennis ball crosses the net, bounces through the club's numbers and lands on a court that opens to show the champions. Links to the other pages are at the bottom.

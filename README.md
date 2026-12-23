@@ -10,7 +10,7 @@ from a Google Sheet so you can update it without touching code.
 ```
 index.html          app shell, all pages render into <main id="app">
 css/style.css        the whole design (colors and fonts at the top)
-js/app.js             pages + data layer + PWA install logic
+js/app.js             pages + data layer + offline setup
 js/scenes.js          scroll animation on Home and the court between pages
 js/ball.js            the 3D tennis ball
 manifest.json         installability config
@@ -29,8 +29,7 @@ apps-script/Code.gs    Google Apps Script backend template
    Branch: `main`, folder: `/ (root)` → Save.
 4. Your site goes live at `https://<your-username>.github.io/pimtc-app/`
    within a minute or two.
-5. Open it on your phone and use "Add to Home Screen" (or the install
-   banner that pops up) — it installs like a native app and works
+5. Open it on your phone and use "Add to Home Screen" in the browser menu. It installs like a native app and works
    offline after the first load.
 
 Because everything uses relative paths (`css/style.css`, not
