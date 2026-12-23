@@ -17,7 +17,7 @@ const CONFIG = {
   LIVE_BACKGROUND_REFRESH_MS: 30 * 1000,
   DATA_FALLBACK_DELAY_MS: 1600,
   SEASON: "2026",
-  VERSION: "pimtc-v17.0.0",
+  VERSION: "pimtc-v17.0.1",
   SNAPSHOT_URL: "data/latest-data.json"
 };
 
@@ -1676,7 +1676,7 @@ window.addEventListener("DOMContentLoaded", () => {
   }).catch(() => {});
 });
 
-/* --------- PWA: service worker + install prompt --------- */
+/* --------- PWA: service worker --------- */
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("service-worker.js").catch((e) => console.warn("SW registration failed", e));
@@ -1692,24 +1692,5 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-let deferredPrompt = null;
-const installToast = document.getElementById("installToast");
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  deferredPrompt = e;
-  if (!sessionStorage.getItem("pimtc_install_dismissed")) {
-    installToast.classList.add("show");
-  }
-});
-document.getElementById("installBtn")?.addEventListener("click", async () => {
-  installToast.classList.remove("show");
-  if (deferredPrompt) {
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
-  }
-});
-document.getElementById("dismissInstall")?.addEventListener("click", () => {
-  installToast.classList.remove("show");
-  sessionStorage.setItem("pimtc_install_dismissed", "1");
-});
+// No install button. This also keeps the browser from showing its own install banner.
+window.addEventListener("beforeinstallprompt", (e) => e.preventDefault());

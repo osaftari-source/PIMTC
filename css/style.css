@@ -354,14 +354,6 @@ summary::-webkit-details-marker{ display:none; }
 .health-issue.warn strong{ color:#84600F; }
 .health-issue small{ display:block; font-size:16px; color:var(--soft); overflow-wrap:anywhere; }
 
-/* ---------- Install message ---------- */
-.install-toast{ position:fixed; left:50%; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:70; width:max-content; max-width:calc(100vw - 32px); display:flex; align-items:center; gap:16px; padding:12px 12px 12px 20px; background:var(--night); color:var(--chalk); border-radius:0; box-shadow:0 0 6px rgba(10,31,61,.24),0 8px 12px rgba(10,31,61,.18); visibility:hidden; transform:translate(-50%,150%); transition:transform .3s,visibility .3s; }
-.install-toast.show{ visibility:visible; transform:translate(-50%,0); }
-.install-toast-actions{ display:flex; }
-.install-toast button{ min-height:44px; min-width:44px; border:0; border-radius:var(--r-btn); font-weight:600; cursor:pointer; }
-#installBtn{ padding:0 18px; background:var(--chalk); color:var(--night); }
-#dismissInstall{ background:none; color:var(--chalk); font-size:24px; }
-
 
 /* The court closes over the old page and opens on the new one */
 .gate{ position:fixed; inset:0; z-index:80; overflow:hidden; perspective:1300px; visibility:hidden; }
