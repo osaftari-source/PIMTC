@@ -70,7 +70,7 @@ a,button{ touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .moves .about{ display:grid; align-content:start; padding-top:37svh; }
 .moves .about p{ grid-area:1 / 1; margin:0; opacity:calc(1 - var(--gone,0)); transform:translateY(calc(var(--gone,0)*-9vh)); }
 .moves .about .w{ display:inline-block; opacity:var(--on,0); transform:translateY(calc((1 - var(--on,0))*.45em)); }
-.moves .floor{ display:block; position:absolute; left:0; right:0; top:0; height:101%; transform:translate(calc((1 - var(--slide,0))*-100%),calc(var(--line,.27)*100svh)); border-top:7px solid rgba(255,255,255,var(--edge-on,1)); }
+.moves .floor{ display:block; position:absolute; left:-60px; right:-60px; top:0; height:calc(100% + 60px); transform:translateY(calc(var(--line,.94)*100svh)); border-top:7px solid rgba(255,255,255,var(--edge-on,1)); }
 .moves .floor::before{ content:""; position:absolute; inset:0 0 -2px; background:var(--apron); opacity:var(--fill,0); }
 .moves .floor::after{ content:""; position:absolute; inset:0 0 auto; height:28px; opacity:calc(.5*(1 - var(--fill,0))); background:repeating-linear-gradient(90deg,var(--chalk) 0 1px,transparent 1px 11px),repeating-linear-gradient(var(--chalk) 0 1px,transparent 1px 9px); -webkit-mask:linear-gradient(#000,transparent); mask:linear-gradient(#000,transparent); }
 .moves .rally ol{ position:absolute; inset:50% 0 0; padding:0; display:block; opacity:calc(1 - var(--out,0)); }
