@@ -9,7 +9,7 @@ from a Google Sheet so you can update it without touching code.
 
 ```
 index.html          app shell, all pages render into <main id="app">
-css/style.css        design system (navy/gold sports-editorial theme)
+css/style.css        design system (Club crest: navy, white, gold for honours)
 js/app.js             router + data layer + PWA install logic
 manifest.json         installability config
 service-worker.js     offline caching
@@ -215,13 +215,22 @@ So once a live tournament (e.g. the doubles competition) is over:
 ## 5. Editing the design
 
 All colors, type, and layout live in `css/style.css` under `:root` at
-the top (`--navy`, `--gold`, `--court`, fonts, etc.) — change values
-there rather than hunting through individual rules.
+the top (`--navy`, `--gold`, fonts, `--r-btn` and `--r-card` for corner
+shapes, etc.) — change values there rather than hunting through
+individual rules. Gold is kept for honours: champions, the ranking
+leader, and players who went through.
+
+The year in "Champions of 2026" is `CONFIG.SEASON` in `js/app.js`. Change
+it when a new season's results go in.
+
+The photos in `media/` have lighter copies in `media/small/`, listed under
+`SMALL_PHOTOS` in `js/app.js`. A new photo works without one; add a copy
+only if the original is large.
 
 ## 6. Wiring up the Inquiry form
 
-The Inquiry page currently just shows a confirmation alert. To
-actually collect submissions, the simplest option is to point the
+The Contact page (`#/inquiry`) currently sends visitors to Instagram. To
+collect submissions on the site, the simplest option is to point the
 form at a Google Form (Form → Get pre-filled link, or embed the Form
 directly) or extend `apps-script/Code.gs` with a `doPost` handler that
 appends rows to an "Inquiries" tab.

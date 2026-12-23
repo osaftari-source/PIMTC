@@ -1,4 +1,4 @@
-const CACHE_NAME = "pimtc-v16-7-1";
+const CACHE_NAME = "pimtc-v17-0-0";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,9 +6,9 @@ const APP_SHELL = [
   "./robots.txt",
   "./sitemap.xml",
   "./css/style.css",
-  "./css/style.css?v=16.7.1",
+  "./css/style.css?v=17.0.0",
   "./js/app.js",
-  "./js/app.js?v=16.7.1",
+  "./js/app.js?v=17.0.0",
   "./data/home.json",
   "./data/men.json",
   "./data/women.json",
@@ -28,6 +28,8 @@ const APP_SHELL = [
   "./icons/icon-512.png",
   "./icons/logo.png",
   "./icons/favicon-48.png",
+  "./icons/crest.webp",
+  "./media/small/RPsPPb0.jpg",
   "./media/social-preview.png"
 ];
 

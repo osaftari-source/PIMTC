@@ -1,5 +1,18 @@
 # Changelog
 
+## pimtc-v17.0.0 — Club Crest Redesign
+- New look on every page: navy bands, white pages, the elephant crest on Home, Besley headings and Figtree text, rounded buttons. Gold is kept for champions, the ranking leader and players who went through.
+- Home now shows the season's champions, worked out from the Playoffs and Standings data, and the top five men.
+- Shorter menu: Men, Women and Doubles share one Rankings entry, and Inquiry is now called Contact. All old links still work.
+- The Live menu entry appears only while a tournament has the status `ongoing`.
+- Fixed the stray "Title Tournament" and "Venue Tournament" tabs on the Tournaments page.
+- Fixed the gold box that appeared around page headings.
+- Tournaments and Results tabs are now part of the address, for example `#/results?tab=women`.
+- Added lighter copies of the club photos in `media/small`. The originals and the Google Sheet links are unchanged.
+- Added a skip link, page titles for each page, and a pause button on the Home slideshow.
+- Refreshed the link preview image.
+- Bumped footer version to `pimtc-v17.0.0` and service worker cache to `pimtc-v17-0-0`.
+
 ## pimtc-v16.7.1 — Individual Doubles Player Rankings
 - Changed Doubles Rankings from pair-based ranking to individual player ranking.
 - Each doubles player is listed separately, with partner/pair context retained.

@@ -16,7 +16,8 @@ const CONFIG = {
   LIVE_REFRESH_TTL_MS: 15 * 1000,
   LIVE_BACKGROUND_REFRESH_MS: 30 * 1000,
   DATA_FALLBACK_DELAY_MS: 1600,
-  VERSION: "pimtc-v16.7.1",
+  SEASON: "2026",
+  VERSION: "pimtc-v17.0.0",
   SNAPSHOT_URL: "data/latest-data.json"
 };
 
@@ -239,6 +240,7 @@ async function fetchBundle(items) {
 
   if (stale.length) {
     const networkPromise = fetchBundleFromSheets(stale);
+    networkPromise?.catch(() => {}); // offline: handled below, once the snapshot has loaded
     const snapshotCount = await loadSnapshotItems(stale);
 
     stale = items.filter(({ key }) => !getCacheEntry(key));
@@ -293,11 +295,54 @@ function esc(str) {
   return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-function seamSVG() {
-  return `<svg viewBox="0 0 400 28" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M0 14 C 50 2, 100 26, 150 14 S 250 2, 300 14 S 380 24, 400 14" fill="none" stroke="rgba(201,162,75,0.35)" stroke-width="1.5"/>
-  </svg>`;
+/* Lighter copies of the club photos in /media. The Google Sheet keeps pointing
+   at the full-size originals; photos not listed here load from their own URL. */
+const SMALL_PHOTOS = {
+  "RPsPPb0.jpg": ["media/small/RPsPPb0.jpg", 1600, 1067],
+  "ZddSRle.jpg": ["media/small/ZddSRle.jpg", 1600, 1067],
+  "GtjaBpC.jpg": ["media/small/GtjaBpC.jpg", 1024, 1536],
+  "Q3zga5E.jpg": ["media/small/Q3zga5E.jpg", 853, 1280],
+  "df2dbf64-b854-4b70-90bb-d3f3be9ba507.png": ["media/small/df2dbf64-b854-4b70-90bb-d3f3be9ba507.jpg", 1122, 1402]
+};
+
+function photoImg(url, alt, loading = "lazy") {
+  const clean = String(url || "");
+  const own = clean.match(/(?:osaftari-source\.github\.io\/PIMTC\/|^)media\/([^/?#]+)$/i);
+  const small = own && SMALL_PHOTOS[own[1]];
+  return small
+    ? `<img src="${small[0]}" width="${small[1]}" height="${small[2]}" alt="${esc(alt)}" loading="${loading}">`
+    : `<img src="${esc(clean)}" alt="${esc(alt)}" loading="${loading}">`;
 }
+
+/* Sheet dates are YYYY-MM-DD. Anything else ("July 2026") is shown as typed. */
+function formatDate(value) {
+  const m = String(value || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(value || "");
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" })
+    .format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+}
+
+function pairName(name) {
+  return String(name || "").replace(/\s*\/\s*/g, " & ");
+}
+
+/* The navy band at the top of every inner page. `links` switches between
+   sibling pages, such as Men / Women / Doubles. */
+function pageHead(title, lede = "", links = []) {
+  const here = currentRoute();
+  return `
+    <section class="page-head">
+      <div class="wrap">
+        <h1>${title}</h1>
+        ${lede ? `<p>${lede}</p>` : ""}
+        ${links.length ? `<nav class="page-switch" aria-label="${esc(title)}">
+          ${links.map(([route, label]) => `<a href="#/${route}" ${route === here ? 'aria-current="page"' : ""}>${label}</a>`).join("")}
+        </nav>` : ""}
+      </div>
+    </section>`;
+}
+
+const RANKING_PAGES = [["men", "Men"], ["women", "Women"], ["doubles", "Doubles"]];
 
 function skeletonRows(n) {
   return Array.from({ length: n }).map(() => `<div class="skeleton"></div>`).join("");
@@ -335,10 +380,10 @@ function embedBlock(update) {
     return `<div class="embed-wrap ig"><blockquote class="instagram-media" data-instgrm-permalink="${esc(url)}" data-instgrm-version="14" style="width:100%;"></blockquote></div>`;
   }
   if (type === "photo" && url) {
-    return `<div class="embed-wrap photo"><img src="${esc(url)}" alt="${esc(update.caption || "Update photo")}" loading="lazy"></div>`;
+    return `<div class="embed-wrap photo">${photoImg(url, update.caption || update.event || "Club photo")}</div>`;
   }
   if (url) {
-    return `<a class="btn btn-outline" href="${esc(url)}" target="_blank" rel="noopener">View link &rarr;</a>`;
+    return `<a class="btn btn-line" href="${esc(url)}" target="_blank" rel="noopener">Open link</a>`;
   }
   return "";
 }
@@ -346,36 +391,32 @@ function embedBlock(update) {
 function updateCard(u, isLatest = false) {
   return `
     <div class="update-card ${isLatest ? "is-latest" : ""}">
-      <div class="update-date">${esc(u.date || "")}</div>
-      <div class="update-round">${esc(u.round || "")}</div>
+      <div class="update-date">${esc(formatDate(u.date))}</div>
+      <h3 class="update-round">${esc(u.round || "")}</h3>
       ${u.caption ? `<p class="update-caption">${esc(u.caption)}</p>` : ""}
       ${embedBlock(u)}
     </div>`;
 }
 
 /* --------- Rank row renderer --------- */
-function rankRow(p) {
-  const wins = p.wins ?? 0, losses = p.losses ?? 0;
-  const total = wins + losses;
-  const pct = total ? Math.round((wins / total) * 100) : 0;
-  const leader = p.rank === 1;
+function rankItem({ rank, name, note, details = [], wins = 0, losses = 0 }) {
   return `
-  <div class="rank-row ${leader ? "is-leader" : ""}">
-    <div class="rank-badge">${p.rank ?? "-"}</div>
+  <li class="rank-row ${Number(rank) === 1 ? "is-leader" : ""}">
+    <span class="rank-num">${esc(rank ?? "-")}</span>
     <div class="rank-main">
-      <div class="rank-name">${esc(p.name)}</div>
-      <div class="rank-dept">${esc(p.dept || "")}</div>
-      <div class="rank-meta">
-        ${p.age ? `<span>Age ${esc(p.age)}</span>` : ""}
-        ${p.plays ? `<span>${esc(p.plays)}</span>` : ""}
-        ${p.racket ? `<span>${esc(p.racket)}</span>` : ""}
-      </div>
+      <h2 class="rank-name">${esc(name)}</h2>
+      ${note ? `<p class="rank-dept">${esc(note)}</p>` : ""}
     </div>
-    <div class="rank-record">
-      <div class="wl"><span class="w">${wins}W</span> &ndash; <span class="l">${losses}L</span></div>
-      <div class="wl-bar"><i style="width:${pct}%"></i></div>
-    </div>
-  </div>`;
+    ${details.length ? `<ul class="rank-meta">${details.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
+    <p class="rank-record"><b>${esc(wins)}</b> won <b>${esc(losses)}</b> lost</p>
+  </li>`;
+}
+
+function rankRow(p) {
+  return rankItem({
+    rank: p.rank, name: p.name, note: p.dept, wins: p.wins ?? 0, losses: p.losses ?? 0,
+    details: [p.plays, p.racket, p.age ? `Age ${p.age}` : ""].filter(Boolean)
+  });
 }
 
 /* --------- Page renderers --------- */
@@ -391,12 +432,13 @@ function initCarousel(container, items, altBase) {
     <div class="photo-carousel">
       ${sorted.map((s, i) => `
         <div class="carousel-slide ${i === 0 ? "active" : ""}">
-          <img src="${esc(s.url)}" alt="${esc(s.caption || altBase)}" loading="${i === 0 ? "eager" : "lazy"}">
+          ${photoImg(s.url, s.caption || altBase, i === 0 ? "eager" : "lazy")}
           ${s.caption ? `<div class="carousel-caption">${esc(s.caption)}</div>` : ""}
         </div>`).join("")}
       ${sorted.length > 1 ? `
         <div class="carousel-dots">
           ${sorted.map((_, i) => `<button class="carousel-dot ${i === 0 ? "active" : ""}" data-idx="${i}" aria-label="Show photo ${i + 1}"></button>`).join("")}
+          <button class="carousel-pause" aria-label="Pause slideshow"></button>
         </div>` : ""}
     </div>`;
 
@@ -410,7 +452,16 @@ function initCarousel(container, items, altBase) {
     slides.forEach((s, n) => s.classList.toggle("active", n === i));
     dots.forEach((d, n) => d.classList.toggle("active", n === i));
   }
+  let paused = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pauseBtn = container.querySelector(".carousel-pause");
+  function markPaused() {
+    pauseBtn.classList.toggle("is-paused", paused);
+    pauseBtn.setAttribute("aria-label", paused ? "Play slideshow" : "Pause slideshow");
+  }
+  pauseBtn.addEventListener("click", () => { paused = !paused; markPaused(); stop(); });
+  markPaused();
   function start() {
+    if (paused || carouselTimer) return;
     carouselTimer = setInterval(() => show((idx + 1) % sorted.length), 4500);
   }
   function stop() {
@@ -424,54 +475,99 @@ function initCarousel(container, items, altBase) {
   start();
 }
 
+/* One champion per category: the playoff winner, or first place in the last
+   ungrouped round when a category has no final (the women's round robin). */
+function championsList(playoffs = {}, standings = {}) {
+  const labels = { men: "Men's singles", women: "Women's singles", doubles: "Doubles" };
+  const cats = orderCats(new Set([...tournamentCats(playoffs), ...tournamentCats(standings)]));
+  return cats.map((cat) => {
+    const lastRound = Object.values(standings[cat] || {}).pop();
+    const leader = Array.isArray(lastRound) ? lastRound.find((r) => Number(r.ranking) === 1) : null;
+    const name = playoffs[cat]?.final?.winner || leader?.player || leader?.pair;
+    return name ? { name: pairName(name), label: labels[cat] || catLabel(cat) } : null;
+  }).filter(Boolean);
+}
+
+function championsBoard(champions) {
+  if (!champions.length) return "";
+  return `
+    <section class="honours" aria-labelledby="honoursTitle">
+      <div class="wrap">
+        <h2 id="honoursTitle">Champions of ${CONFIG.SEASON}</h2>
+        <ul>${champions.map((c) => `<li><b>${esc(c.name)}</b><span>${esc(c.label)}</span></li>`).join("")}</ul>
+      </div>
+    </section>`;
+}
+
+function mapsLink(home = {}) {
+  return home.lat && home.lng ? `https://www.google.com/maps?q=${encodeURIComponent(`${home.lat},${home.lng}`)}` : "";
+}
+
 async function renderHome() {
   const app = document.getElementById("app");
   app.innerHTML = `
     <section class="hero">
-      <div class="hero-inner">
-        <span class="eyebrow on-dark">Pupuk Iskandar Muda</span>
-        <h1>PIM Tennis Club</h1>
-        <div class="tagline">Serve, Rally, Win!</div>
-        <p class="lede">A community-based sports club hosting regular training sessions, internal tournaments, and inter-company matches &mdash; open to players of every level.</p>
-        <div class="hero-actions">
-          <a href="#/men" class="btn btn-gold">View Rankings</a>
-          <a href="#/tournaments" class="btn btn-outline">See Tournaments</a>
+      <div class="wrap hero-inner">
+        <div>
+          <h1>The club of Pupuk Iskandar Muda</h1>
+          <p>Regular training, club tournaments and inter-company matches, open to players of every level. <span id="homeTagline">Serve, Rally, Win!</span></p>
+          <div class="actions">
+            <a href="#/men" class="btn btn-white">See the rankings</a>
+            <a href="#/inquiry" class="text-link">Join the club</a>
+          </div>
         </div>
-        <div class="hero-stats" id="heroStats"></div>
+        <img class="hero-crest" src="icons/crest.webp" alt="PIM Tennis Club crest: a crowned elephant in front of two rackets" width="840" height="782" fetchpriority="high">
       </div>
     </section>
-    <div class="seam-divider">${seamSVG()}</div>
-    <section class="section" style="padding-bottom:0;" id="liveTeaserSection"></section>
+    <div id="liveTeaserSection"></div>
+    <div id="honoursSection"><div class="honours is-loading"></div></div>
     <section class="section">
-      <div class="wrap about-grid">
+      <div class="wrap split">
+        <div class="club-photo" id="aboutPhoto"><div class="skeleton"></div></div>
         <div>
-          <span class="eyebrow">Who We Are</span>
-          <h2 id="homeTitle">Loading&hellip;</h2>
+          <h2>Men's rankings</h2>
+          <ol class="mini-rank" id="homeRanks">${skeletonRows(4)}</ol>
+          <p class="link-row"><a class="text-link" href="#/men" id="homeMenLink">All men</a> <a class="text-link" href="#/women">Women</a> <a class="text-link" href="#/doubles">Doubles</a></p>
+        </div>
+      </div>
+    </section>
+    <section class="section section-tint">
+      <div class="wrap split">
+        <div>
+          <h2>About the club</h2>
           <p id="homeAbout"></p>
-          <a class="ig-cta" id="homeIg" href="#" target="_blank" rel="noopener">Follow us on Instagram &rarr;</a>
+          <p class="link-row"><a class="text-link" id="homeIg" href="https://www.instagram.com/pimtennisclub/" target="_blank" rel="noopener">Follow us on Instagram</a> <a class="text-link" id="homeMaps" target="_blank" rel="noopener" hidden>Find the court</a></p>
         </div>
-        <div>
-          <div class="about-photo" id="aboutPhoto"><div class="skeleton" style="height:100%"></div></div>
-          <div class="map-frame" id="mapFrame"></div>
-        </div>
+        <div class="map-frame" id="mapFrame"></div>
       </div>
     </section>
   `;
 
-  const { home, men, women, doubles, live, updates, homeGallery } = await fetchBundle([
+  const { home, men, live, updates, homeGallery, playoffs, standings } = await fetchBundle([
     { key: "home", local: "data/home.json" },
     { key: "men", local: "data/men.json" },
-    { key: "women", local: "data/women.json" },
-    { key: "doubles", local: "data/doubles.json" },
     { key: "live", local: "data/live.json" },
     { key: "updates", local: "data/updates.json" },
-    { key: "homeGallery", local: "data/home-gallery.json" }
+    { key: "homeGallery", local: "data/home-gallery.json" },
+    { key: "playoffs", local: "data/playoffs.json" },
+    { key: "standings", local: "data/standings.json" }
   ]);
-  document.getElementById("homeTitle").textContent = home.name || "Who We Are";
-  document.getElementById("homeAbout").textContent = home.about || "";
-  const ig = document.getElementById("homeIg");
-  if (home.instagram) ig.href = home.instagram;
   const aboutPhoto = document.getElementById("aboutPhoto");
+  if (!aboutPhoto) return; // the visitor has already moved to another page
+
+  if (home.tagline) document.getElementById("homeTagline").textContent = home.tagline;
+  document.getElementById("homeAbout").textContent = home.about || "";
+  document.getElementById("honoursSection").innerHTML = championsBoard(championsList(playoffs, standings));
+
+  const ranked = [...men].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+  document.getElementById("homeRanks").innerHTML = ranked.slice(0, 5).map((p) => `
+    <li><span class="rank-num">${esc(p.rank ?? "-")}</span><div><b>${esc(p.name)}</b><span>${esc(p.dept || "")}</span></div><span class="score">${esc(p.wins ?? 0)}&ndash;${esc(p.losses ?? 0)}</span></li>`).join("");
+  document.getElementById("homeMenLink").textContent = `All ${ranked.length} men`;
+
+  if (home.instagram) document.getElementById("homeIg").href = home.instagram;
+  const maps = mapsLink(home);
+  if (maps) Object.assign(document.getElementById("homeMaps"), { href: maps, hidden: false });
+
   const mediaType = (home.mediaType || "photo").toLowerCase();
   if (homeGallery.length) {
     initCarousel(aboutPhoto, homeGallery, home.name || "PIM Tennis Club");
@@ -480,134 +576,90 @@ async function renderHome() {
     aboutPhoto.innerHTML = embedBlock({ type: mediaType, url: home.photo });
     if (mediaType === "instagram") ensureInstagramEmbedScript();
   } else if (home.photo) {
-    aboutPhoto.innerHTML = `<img src="${esc(home.photo)}" alt="${esc(home.name || "PIM Tennis Club")}" loading="lazy">`;
+    aboutPhoto.innerHTML = photoImg(home.photo, "Club members on the court at PIM Tennis Arena");
   } else {
-    aboutPhoto.innerHTML = `<div class="about-photo-fallback"><img src="icons/logo.png" alt="PIMTC crest" width="140" height="140"></div>`;
+    aboutPhoto.innerHTML = `<div class="club-photo-fallback"><img src="icons/crest.webp" alt="" width="840" height="782"></div>`;
   }
   if (home.mapEmbed) {
-    document.getElementById("mapFrame").innerHTML = `<iframe src="${esc(home.mapEmbed)}" loading="lazy" title="Club location"></iframe>`;
+    document.getElementById("mapFrame").innerHTML = `<iframe src="${esc(home.mapEmbed)}" loading="lazy" title="Map of the club's court"></iframe>`;
   }
-  document.getElementById("heroStats").innerHTML = `
-    <div class="hero-stat"><div class="num">${men.length}</div><div class="lab">Men Ranked</div></div>
-    <div class="hero-stat"><div class="num">${women.length}</div><div class="lab">Women Ranked</div></div>
-    <div class="hero-stat"><div class="num">${Array.isArray(doubles) ? doubles.length : 0}</div><div class="lab">Doubles Players</div></div>
-    <div class="hero-stat"><div class="num">2026</div><div class="lab">Season</div></div>
-  `;
 
-  const teaserSection = document.getElementById("liveTeaserSection");
   if ((live.status || "").toLowerCase() === "ongoing") {
     const latest = [...updates].sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))
       || (Number(b.order) || 0) - (Number(a.order) || 0))[0];
-    teaserSection.innerHTML = `
-      <div class="wrap">
-        <div class="live-teaser">
-          <div class="lt-info">
-            <span class="live-badge"><span class="live-dot"></span>Live Now</span>
-            <h3>${esc(live.name || "Ongoing Tournament")}</h3>
-            <p>${esc(live.venue || "")}${live.startDate ? ` &middot; since ${esc(live.startDate)}` : ""}</p>
-            ${latest ? `<div class="lt-latest">Latest: ${esc(latest.round || "")} &mdash; ${esc(latest.date || "")}</div>` : ""}
+    document.getElementById("liveTeaserSection").innerHTML = `
+      <section class="live-teaser">
+        <div class="wrap">
+          <div>
+            <span class="live-badge"><span class="live-dot"></span>Live now</span>
+            <h2>${esc(live.name || "Ongoing tournament")}</h2>
+            <p>${esc(live.venue || "")}${live.startDate ? `, since ${esc(formatDate(live.startDate))}` : ""}${latest ? `. Latest: ${esc(latest.round || "")}, ${esc(formatDate(latest.date))}` : ""}</p>
           </div>
-          <a href="#/live" class="btn btn-gold">Follow Live &rarr;</a>
+          <a href="#/live" class="btn btn-navy">Follow live</a>
         </div>
-      </div>`;
-  } else {
-    teaserSection.remove();
+      </section>`;
   }
 }
 
-function playersSection(title, eyebrow) {
-  return `
+function playersSection(title, lede) {
+  return `${pageHead(title, lede, RANKING_PAGES)}
     <section class="section">
       <div class="wrap">
-        <div class="section-head">
-          <span class="eyebrow">${eyebrow}</span>
-          <h2>${title}</h2>
-        </div>
-        <div class="rank-list" id="rankList">${skeletonRows(6)}</div>
+        <ol class="rank-list" id="rankList">${skeletonRows(6)}</ol>
       </div>
     </section>`;
 }
 
 async function renderMen() {
-  document.getElementById("app").innerHTML = playersSection("Men's Rankings", "Players Profile");
+  document.getElementById("app").innerHTML = playersSection("Men's rankings", "Singles players in order, with their season record.");
   const men = await getMen();
   const sorted = [...men].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
   document.getElementById("rankList").innerHTML = sorted.length
     ? sorted.map(rankRow).join("")
-    : `<div class="state-msg">No player data yet.</div>`;
+    : `<li class="state-msg">No players have been ranked yet.</li>`;
 }
 
 async function renderWomen() {
-  document.getElementById("app").innerHTML = playersSection("Women's Rankings", "Players Profile");
+  document.getElementById("app").innerHTML = playersSection("Women's rankings", "Singles players in order, with their season record.");
   const women = await getWomen();
   const sorted = [...women].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
   document.getElementById("rankList").innerHTML = sorted.length
     ? sorted.map(rankRow).join("")
-    : `<div class="state-msg">No player data yet.</div>`;
+    : `<li class="state-msg">No players have been ranked yet.</li>`;
 }
 
 function doublesRankRow(p) {
-  const wins = p.wins ?? 0, losses = p.losses ?? 0;
-  const total = wins + losses;
-  const pct = total ? Math.round((wins / total) * 100) : 0;
-  const leader = p.rank === 1;
-  const result = p.result || p.note || "Doubles player";
-  const partnerLine = p.partner ? `Partner: ${esc(p.partner)}` : (p.pair ? `Pair: ${esc(p.pair)}` : "");
-  return `
-  <div class="rank-row doubles-rank-row ${leader ? "is-leader" : ""}">
-    <div class="rank-badge">${p.rank ?? "-"}</div>
-    <div class="rank-main">
-      <div class="rank-name">${esc(p.name || p.player || p.pair)}</div>
-      <div class="rank-dept">${partnerLine}${partnerLine && result ? " · " : ""}${esc(result)}</div>
-      <div class="rank-meta">
-        ${p.pair ? `<span>${esc(p.pair)}</span>` : ""}
-        <span>${wins}W &ndash; ${losses}L</span>
-        ${p.points !== undefined ? `<span>${esc(p.points)} pts</span>` : ""}
-        ${p.diff !== undefined ? `<span>${Number(p.diff) > 0 ? "+" : ""}${esc(p.diff)} game diff</span>` : ""}
-      </div>
-    </div>
-    <div class="rank-record">
-      <div class="wl"><span class="w">${wins}W</span> &ndash; <span class="l">${losses}L</span></div>
-      <div class="wl-bar"><i style="width:${pct}%"></i></div>
-    </div>
-  </div>`;
+  const diff = Number(p.diff);
+  return rankItem({
+    rank: p.rank, name: p.name || p.player || p.pair, note: p.result || "", wins: p.wins ?? 0, losses: p.losses ?? 0,
+    details: [
+      p.partner ? `Partner: ${p.partner}` : (p.pair ? `Pair: ${pairName(p.pair)}` : ""),
+      p.points !== undefined && p.points !== "" ? `${p.points} points` : "",
+      p.diff !== undefined && p.diff !== "" && Number.isFinite(diff) ? `Game difference ${diff > 0 ? "+" : ""}${diff}` : ""
+    ].filter(Boolean)
+  });
 }
 
 async function renderDoubles() {
-  document.getElementById("app").innerHTML = playersSection("Doubles Rankings", "Individual Player Rankings");
+  document.getElementById("app").innerHTML = playersSection("Doubles rankings", "Each player is ranked on their pair's tournament results.");
   const doubles = await getDoubles();
   const sorted = [...(Array.isArray(doubles) ? doubles : [])].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
   document.getElementById("rankList").innerHTML = sorted.length
     ? sorted.map(doublesRankRow).join("")
-    : `<div class="state-msg">No doubles ranking data yet. Add rows to the Doubles sheet or keep completed tournament standings available.</div>`;
-}
-
-function initials(name) {
-  return String(name || "")
-    .split(/\s+/)
-    .map((w) => w[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+    : `<li class="state-msg">No doubles players have been ranked yet.</li>`;
 }
 
 function formatStats(fmt, cat = "") {
   if (!fmt) return "";
-  const blocks = [
-    { num: cat === "doubles" ? (fmt.teams ?? fmt.players) : fmt.players, label: cat === "doubles" ? "Pairs" : "Players", lead: true },
-    { num: fmt.sets, label: "Set" },
-    { num: fmt.games, label: "Game" }
-  ];
-  if (fmt.tiebreak) blocks.push({ num: fmt.tiebreak.match(/^\d+/)?.[0] || "", label: "Tiebreak", sub: fmt.tiebreak.replace(/^\d+\s*/, "").toUpperCase() });
-  return `<div class="stat-grid">
-    ${blocks.map((b) => `
-      <div class="stat-block ${b.lead ? "lead" : ""}">
-        <div class="stat-num">${esc(b.num)}</div>
-        <div class="stat-label">${esc(b.label)}</div>
-        ${b.sub ? `<div class="stat-sub">${esc(b.sub)}</div>` : ""}
-      </div>`).join("")}
-  </div>`;
+  const pairs = cat === "doubles";
+  const count = pairs ? (fmt.teams ?? fmt.players) : fmt.players;
+  const facts = [
+    [pairs ? "Pairs" : "Players", count],
+    ["Sets per match", fmt.sets],
+    ["Games per set", fmt.games],
+    ["Tiebreak", fmt.tiebreak ? String(fmt.tiebreak).replace(/^(\d+)\s*pt\b/i, "$1 points") : ""]
+  ].filter(([, value]) => value !== undefined && value !== null && value !== "");
+  return `<dl class="facts">${facts.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`;
 }
 
 function standingsTable(rows, caption = "Tournament standings", entityLabel = "Player") {
@@ -618,7 +670,7 @@ function standingsTable(rows, caption = "Tournament standings", entityLabel = "P
       ${rows.map((r) => `
         <tr class="${r.qualified ? "qualified" : r.qualified === false ? "eliminated" : ""}">
           <td data-label="#">${r.ranking}</td>
-          <td data-label="${esc(entityLabel)}" class="p-name">${esc(r.player)}${r.nickname ? ` <span style="color:rgba(18,24,31,0.4); font-weight:400;">(${esc(r.nickname)})</span>` : ""}</td>
+          <td data-label="${esc(entityLabel)}" class="p-name">${esc(r.player)}${r.nickname ? ` <span class="nick">(${esc(r.nickname)})</span>` : ""}</td>
           <td data-label="MP">${r.mp}</td><td data-label="W">${r.w}</td><td data-label="Pts">${r.points}</td>
         </tr>`).join("")}
     </tbody>
@@ -630,17 +682,17 @@ function standingsBlock(roundName, roundData, cat = "") {
   const isGrouped = !Array.isArray(roundData);
   return `
     <div class="round-block">
-      <div class="round-title">${esc(roundName)}</div>
+      <h2 class="round-title">${esc(roundName)} standings</h2>
       ${isGrouped
         ? `<div class="standings-grid">
             ${Object.entries(roundData).map(([group, rows]) => `
               <div class="standings-group">
-                <h4>${esc(group)}</h4>
+                <h3>${esc(group)}</h3>
                 ${standingsTable(rows, `${group} standings`, entityLabel)}
               </div>`).join("")}
           </div>
-          <div class="standings-note"><span class="q">Advanced</span><span class="e">Eliminated</span></div>`
-        : `<div style="max-width:520px; margin-top:14px;">${standingsTable(roundData, `${roundName} standings`, entityLabel)}</div>`
+          <p class="standings-note"><span class="q">Went through to the next round</span></p>`
+        : `<div class="narrow">${standingsTable(roundData, `${roundName} standings`, entityLabel)}</div>`
       }
     </div>`;
 }
@@ -664,11 +716,11 @@ function pairTable(rows, caption = "Live pair standings") {
 function pairStandingsBlock(roundName, groups) {
   return `
     <div class="round-block">
-      <div class="round-title">${esc(roundName)}</div>
+      <h2 class="round-title">${esc(roundName)} standings</h2>
       <div class="standings-grid">
         ${Object.entries(groups).map(([group, rows]) => `
           <div class="standings-group">
-            <h4>${esc(group)}</h4>
+            <h3>${esc(group)}</h3>
             ${pairTable(rows, `${roundName} ${group} pair standings`)}
           </div>`).join("")}
       </div>
@@ -702,7 +754,7 @@ function getCurrentLivePhase(matches = []) {
 
 function knockoutMatchCard(match, index) {
   if (!match) {
-    return `<article class="knockout-match-card is-tbc"><span class="knockout-stage-label">TBC</span><h4>Match to be confirmed</h4></article>`;
+    return `<article class="knockout-match-card is-tbc"><p>Match to be confirmed</p></article>`;
   }
   const round = normalizeLiveRound(match);
   const stageLabel = round === "Semifinal" ? `Semifinal ${index + 1}` : "Final";
@@ -711,7 +763,7 @@ function knockoutMatchCard(match, index) {
   const team2 = placeholder ? "Pair TBC" : (match.team2 || "Pair TBC");
   const winner = String(match.winner || "").trim();
   const score = String(match.score || "").trim();
-  const meta = [match.date, match.day, match.time, match.court].filter(Boolean).map(esc).join(" · ");
+  const meta = [formatDate(match.date), match.day, match.time, match.court].filter(Boolean).map(esc).join(", ");
   return `<article class="knockout-match-card ${winner ? "is-complete" : ""}">
     <div class="knockout-match-head">
       <span class="knockout-stage-label">${esc(stageLabel)}</span>
@@ -776,7 +828,7 @@ function scheduleTable(matches, { caption = "Match schedule", nextMatch = null, 
     return `
       <tr class="${isNext ? "is-next-match" : ""}">
         <td data-label="Date">${m.date
-          ? `<span class="schedule-date">${esc(m.date)}${m.day ? `<span class="day">${esc(m.day)}</span>` : ""}</span>${isNext ? `<span class="schedule-row-badge">Next</span>` : ""}`
+          ? `<span class="schedule-date">${esc(formatDate(m.date))}${m.day ? `<span class="day">${esc(m.day)}</span>` : ""}</span>${isNext ? `<span class="schedule-row-badge">Next</span>` : ""}`
           : `<span class="schedule-tbc-label">Date TBC</span>`}</td>
         <td data-label="Time">${m.time ? `<span class="schedule-time">${esc(m.time)}</span>` : ""}</td>
         <td data-label="Court">${m.court ? `<span class="schedule-court">${esc(m.court)}</span>` : `<span class="schedule-tbc-label">Court TBC</span>`}</td>
@@ -847,16 +899,15 @@ function matchLabel(match) {
 function nextMatchCard(match) {
   if (!match) {
     return `<div class="live-spotlight-card is-empty">
-      <span class="eyebrow">Next Match</span>
-      <h3>Schedule coming soon</h3>
-      <p>No upcoming match is posted yet.</p>
+      <h2>No match scheduled</h2>
+      <p>The next match will appear here once it has a date.</p>
     </div>`;
   }
   return `<div class="live-spotlight-card">
-    <div class="live-spotlight-kicker"><span class="live-dot"></span>Next Match</div>
-    <h3>${esc(matchLabel(match))}</h3>
+    <div class="live-spotlight-kicker"><span class="live-dot"></span>Next match</div>
+    <h2>${esc(matchLabel(match))}</h2>
     <div class="live-spotlight-meta">
-      ${match.date ? `<span>${esc(match.date)}${match.day ? ` · ${esc(match.day)}` : ""}</span>` : `<span>Date TBC</span>`}
+      ${match.date ? `<span>${esc(formatDate(match.date))}${match.day ? ` (${esc(match.day)})` : ""}</span>` : `<span>Date TBC</span>`}
       ${match.time ? `<span>${esc(match.time)}</span>` : ""}
       ${match.court ? `<span>${esc(match.court)}</span>` : ""}
     </div>
@@ -864,10 +915,15 @@ function nextMatchCard(match) {
 }
 
 function catLabel(cat) {
-  if (cat === "men") return "Men's Tournament";
-  if (cat === "women") return "Women's Tournament";
-  if (cat === "doubles") return "Doubles Tournament";
-  return cat.charAt(0).toUpperCase() + cat.slice(1) + " Tournament";
+  if (cat === "men") return "Men";
+  if (cat === "women") return "Women";
+  return cat.charAt(0).toUpperCase() + cat.slice(1);
+}
+
+/* The tournaments data also carries plain text such as "title" and "venue".
+   Only entries that hold a group of values are tournament categories. */
+function tournamentCats(data) {
+  return Object.keys(data || {}).filter((key) => data[key] && typeof data[key] === "object");
 }
 
 function orderCats(cats) {
@@ -875,10 +931,16 @@ function orderCats(cats) {
   return [...cats].sort((a, b) => (priority[a] ?? 2) - (priority[b] ?? 2) || a.localeCompare(b));
 }
 
-function tabBar(cats) {
+function tabBar(cats, selected) {
   return `<div class="tab-bar" role="tablist" aria-label="Tournament category">
-    ${cats.map((c, i) => `<button class="tab-btn ${i === 0 ? "active" : ""}" role="tab" aria-selected="${i === 0 ? "true" : "false"}" tabindex="${i === 0 ? "0" : "-1"}" data-cat="${esc(c)}">${esc(catLabel(c))}</button>`).join("")}
+    ${cats.map((c) => `<button class="tab-btn ${c === selected ? "active" : ""}" role="tab" id="tab-${esc(c)}" aria-controls="tabPanel" aria-selected="${c === selected}" tabindex="${c === selected ? "0" : "-1"}" data-cat="${esc(c)}">${esc(catLabel(c))}</button>`).join("")}
   </div>`;
+}
+
+/* The open tab lives in the address (#/results?tab=women), so it can be shared. */
+function selectedTab(cats) {
+  const wanted = new URLSearchParams(location.hash.split("?")[1] || "").get("tab");
+  return cats.includes(wanted) ? wanted : cats[0];
 }
 
 function bindTabButtons(draw) {
@@ -890,6 +952,8 @@ function bindTabButtons(draw) {
       b.setAttribute("aria-selected", String(active));
       b.tabIndex = active ? 0 : -1;
     });
+    document.getElementById("tabPanel")?.setAttribute("aria-labelledby", btn.id);
+    history.replaceState(null, "", `#/${currentRoute()}?tab=${encodeURIComponent(btn.dataset.cat)}`);
     draw(btn.dataset.cat);
   }
   buttons.forEach((btn, index) => {
@@ -914,23 +978,19 @@ async function renderTournaments() {
     { key: "tournaments", local: "data/tournaments.json" },
     { key: "standings", local: "data/standings.json" }
   ]);
-  const cats = orderCats(new Set([...Object.keys(data), ...Object.keys(standings)]));
+  const cats = orderCats(new Set([...tournamentCats(data), ...tournamentCats(standings)]));
+  const first = selectedTab(cats);
 
   app.innerHTML = `
-    <section class="section-dark section" style="padding-bottom:40px;">
-      <div class="wrap">
-        <span class="eyebrow on-dark">@ PIM Tennis Arena</span>
-        <h2>Singles Tennis Championship</h2>
-      </div>
-    </section>
+    ${pageHead("Tournaments", `Format, rounds and group standings from ${esc(data.venue || "PIM Tennis Arena")}.`)}
     <section class="section">
       <div class="wrap">
-        ${tabBar(cats)}
-        <div id="tournBody"><div class="skeleton" style="height:200px"></div></div>
+        ${tabBar(cats, first)}
+        <div id="tabPanel" role="tabpanel" aria-labelledby="tab-${esc(first)}"><div class="skeleton" style="height:200px"></div></div>
       </div>
     </section>`;
 
-  const body = document.getElementById("tournBody");
+  const body = document.getElementById("tabPanel");
 
   function draw(cat) {
     const rounds = (data[cat] && data[cat].rounds) || [];
@@ -939,23 +999,23 @@ async function renderTournaments() {
     const hasContent = rounds.length || Object.keys(catStandings).length || fmt;
 
     if (!hasContent) {
-      body.innerHTML = `<div class="state-msg">Round structure hasn't been published for this category yet.</div>`;
+      body.innerHTML = `<div class="state-msg">The format for this category hasn't been published yet.</div>`;
       return;
     }
 
     const rulesHtml = rounds.map((r) => `
       <div class="round-block">
-        <div class="round-title">${esc(r.name)}</div>
+        <h2 class="round-title">${esc(r.name)}</h2>
         <ul class="round-points">${(r.points || []).map((pt) => `<li>${esc(pt)}</li>`).join("")}</ul>
       </div>
     `).join("");
 
     const standingsHtml = Object.entries(catStandings).map(([roundName, roundData]) => standingsBlock(roundName, roundData, cat)).join("");
 
-    body.innerHTML = formatStats(fmt, cat) + rulesHtml + standingsHtml;
+    body.innerHTML = formatStats(fmt, cat) + (rulesHtml ? `<div class="rules">${rulesHtml}</div>` : "") + standingsHtml;
   }
 
-  if (cats.length) draw(cats[0]);
+  if (cats.length) draw(first);
   else body.innerHTML = `<div class="state-msg">No tournaments published yet.</div>`;
 
   bindTabButtons(draw);
@@ -963,28 +1023,22 @@ async function renderTournaments() {
 
 function bracketHTML(playoffs) {
   if (!playoffs || !playoffs.final) return "";
-  const matchCard = (m) => `
-    <div class="match-card">
-      <div class="mp-row ${m.winner === m.p1 ? "winner" : ""}"><span><span class="avatar">${initials(m.p1)}</span>${esc(m.p1)}</span></div>
-      <div class="mp-row ${m.winner === m.p2 ? "winner" : ""}"><span><span class="avatar">${initials(m.p2)}</span>${esc(m.p2)}</span></div>
-      <div class="mp-score">${esc(m.score)}</div>
-    </div>`;
+  const side = (m, name) => `<div class="match-side ${m.winner === name ? "winner" : ""}"><span>${esc(pairName(name))}</span>${m.winner === name ? `<small>Won</small>` : ""}</div>`;
+  const matchCard = (m, label) => `
+    <article class="match-card">
+      <header><h3>${label}</h3><b class="score">${esc(m.score)}</b></header>
+      ${side(m, m.p1)}
+      ${side(m, m.p2)}
+    </article>`;
+  const semis = playoffs.semifinals || [];
   return `
-    <div class="round-block">
-      <div class="round-title">Playoffs</div>
-      <div class="bracket-wrap">
-        <div class="bracket">
-          <div class="bracket-col">${playoffs.semifinals.map(matchCard).join("")}</div>
-          <div class="bracket-col final-col">${matchCard(playoffs.final)}</div>
-          <div class="bracket-col final-col">
-            <div class="champion-panel">
-              <div class="eyebrow on-dark">Champion</div>
-              <div class="trophy">&#127942;</div>
-              <div class="name">${esc(playoffs.final.winner)}</div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div class="champion-panel">
+      <p>Champion</p>
+      <h2>${esc(pairName(playoffs.final.winner))}</h2>
+    </div>
+    <div class="bracket ${semis.length ? "" : "is-final-only"}">
+      ${semis.length ? `<div class="bracket-col">${semis.map((m, i) => matchCard(m, `Semifinal ${i + 1}`)).join("")}</div>` : ""}
+      <div class="bracket-col">${matchCard(playoffs.final, "Final")}</div>
     </div>`;
 }
 
@@ -994,37 +1048,34 @@ async function renderResults() {
     { key: "results", local: "data/results.json" },
     { key: "playoffs", local: "data/playoffs.json" }
   ]);
-  const cats = orderCats(new Set([...Object.keys(data), ...Object.keys(playoffs)]));
+  const cats = orderCats(new Set([...tournamentCats(data), ...tournamentCats(playoffs)]));
+  const first = selectedTab(cats);
 
   app.innerHTML = `
+    ${pageHead("Results", "Finals, semifinals and round summaries for the season.")}
     <section class="section">
       <div class="wrap">
-        <div class="section-head">
-          <span class="eyebrow">Season Wrap</span>
-          <h2>Tournament Results</h2>
-        </div>
-        ${tabBar(cats)}
-        <div id="resultsBody"><div class="skeleton" style="height:140px"></div></div>
+        ${tabBar(cats, first)}
+        <div id="tabPanel" role="tabpanel" aria-labelledby="tab-${esc(first)}"><div class="skeleton" style="height:140px"></div></div>
       </div>
     </section>`;
 
-  const body = document.getElementById("resultsBody");
+  const body = document.getElementById("tabPanel");
 
   function draw(cat) {
     const rows = data[cat] || [];
     const listHtml = rows.length
       ? `<div class="result-list">${rows.map((r) => `
           <div class="result-row">
-            <div class="round-name">${esc(r.round)}</div>
-            <div class="summary">${esc(r.summary || "")}</div>
+            <h3>${esc(r.round)}</h3>
+            <p>${esc(r.summary || "")}</p>
           </div>`).join("")}</div>`
       : `<div class="state-msg">Results haven't been posted for this category yet.</div>`;
 
-    const bracket = bracketHTML(playoffs[cat]);
-    body.innerHTML = listHtml + (bracket ? `<div style="margin-top:36px;">${bracket}</div>` : "");
+    body.innerHTML = `${bracketHTML(playoffs[cat])}<h2 class="round-title">Round by round</h2>${listHtml}`;
   }
 
-  if (cats.length) draw(cats[0]);
+  if (cats.length) draw(first);
   else body.innerHTML = `<div class="state-msg">No results published yet.</div>`;
 
   bindTabButtons(draw);
@@ -1032,21 +1083,12 @@ async function renderResults() {
 
 function completedLiveArchivePage(live = {}) {
   return `
-    <section class="section-dark section" style="padding-bottom:44px;">
-      <div class="wrap">
-        <div class="live-header"><span class="live-badge is-completed">Completed</span></div>
-        <h2 style="margin-top:12px;">No Active Live Tournament</h2>
-        <p style="max-width:760px; margin-top:10px;">${esc(live.name || "The latest tournament")} has finished. The doubles tournament has been moved into the permanent archive and separated from singles rankings.</p>
-        <div class="hero-actions" style="margin-top:22px;">
-          <a href="#/tournaments" class="btn btn-gold">View Tournament Archive</a>
-          <a href="#/results" class="btn btn-outline">View Results</a>
-          <a href="#/doubles" class="btn btn-outline">View Doubles Rankings</a>
-        </div>
-      </div>
-    </section>
+    ${pageHead("No tournament is live right now", `${esc(live.name || "The latest tournament")} has finished. Scores and standings will appear here when the next one starts.`)}
     <section class="section">
-      <div class="wrap">
-        <div class="state-msg">The Live page will be used again when the next tournament starts.</div>
+      <div class="wrap actions">
+        <a href="#/results" class="btn btn-navy">See the results</a>
+        <a href="#/tournaments" class="text-link">Tournament standings</a>
+        <a href="#/doubles" class="text-link">Doubles rankings</a>
       </div>
     </section>`;
 }
@@ -1054,13 +1096,11 @@ function completedLiveArchivePage(live = {}) {
 async function renderLive() {
   const app = document.getElementById("app");
   app.innerHTML = `
-    <section class="section-dark section" style="padding-bottom:44px;">
+    <section class="page-head">
       <div class="wrap">
-        <div class="live-header">
-          <span class="live-badge" id="liveStatusBadge"><span class="live-dot"></span>Live</span>
-        </div>
-        <h2 id="liveTitle" style="margin-top:12px;">Loading&hellip;</h2>
-        <p id="liveDesc" style="max-width:600px; margin-top:10px;"></p>
+        <span class="live-badge" id="liveStatusBadge"><span class="live-dot"></span>Live</span>
+        <h1 id="liveTitle">Loading&hellip;</h1>
+        <p id="liveDesc"></p>
         <div class="live-meta" id="liveMeta"></div>
       </div>
     </section>
@@ -1076,7 +1116,7 @@ async function renderLive() {
     <section class="section live-compact-section" id="live-standings">
       <div class="wrap">
         <details class="live-details" open>
-          <summary><span><span class="eyebrow">Group Stage</span><strong>Standings</strong></span></summary>
+          <summary><h2>Standings</h2></summary>
           <div id="liveStandingsBody"><div class="skeleton" style="height:200px"></div></div>
         </details>
       </div>
@@ -1084,7 +1124,7 @@ async function renderLive() {
     <section class="section live-compact-section live-knockout-section" id="live-knockout" hidden>
       <div class="wrap">
         <details class="live-details" open>
-          <summary><span><span class="eyebrow">Elimination Round</span><strong>Semifinals & Final</strong></span></summary>
+          <summary><h2>Semifinals and final</h2></summary>
           <div id="liveKnockoutBody"><div class="skeleton" style="height:220px"></div></div>
         </details>
       </div>
@@ -1092,7 +1132,7 @@ async function renderLive() {
     <section class="section live-compact-section" id="live-schedule">
       <div class="wrap">
         <details class="live-details" open>
-          <summary><span><span class="eyebrow">Match Schedule</span><strong>Upcoming Matches</strong></span></summary>
+          <summary><h2>Upcoming matches</h2></summary>
           <div id="scheduleBody"><div class="skeleton" style="height:160px"></div></div>
         </details>
       </div>
@@ -1100,7 +1140,7 @@ async function renderLive() {
     <section class="section live-compact-section" id="live-updates">
       <div class="wrap">
         <details class="live-details" open>
-          <summary><span><span class="eyebrow">Match Updates</span><strong>Latest From The Court</strong></span></summary>
+          <summary><h2>Latest updates</h2></summary>
           <div class="update-feed" id="updateFeed"><div class="skeleton" style="height:120px; margin-bottom:20px;"></div></div>
         </details>
       </div>
@@ -1128,24 +1168,18 @@ function populateLivePage({ live = {}, updates = [], liveStandings = {}, schedul
   title.textContent = live.name || "Live Tournament";
   desc.textContent = live.description || "";
   badge.innerHTML = `<span class="live-dot"></span>Live`;
-  badge.style.color = "";
-  badge.style.borderColor = "";
-  badge.style.background = "";
   if ((live.status || "").toLowerCase() !== "ongoing") {
     badge.innerHTML = `Completed`;
-    badge.style.color = "var(--gold)";
-    badge.style.borderColor = "rgba(201,162,75,0.35)";
-    badge.style.background = "rgba(201,162,75,0.1)";
   }
 
   const fmt = live.format || {};
   const metaParts = [];
-  if (live.venue) metaParts.push(`<span>@ <b>${esc(live.venue)}</b></span>`);
-  if (live.startDate) metaParts.push(`<span>Started <b>${esc(live.startDate)}</b></span>`);
-  if (fmt.teams) metaParts.push(`<span><b>${esc(fmt.teams)}</b> Pairs</span>`);
-  if (fmt.sets) metaParts.push(`<span><b>${esc(fmt.sets)}</b> Set</span>`);
-  if (fmt.games) metaParts.push(`<span><b>${esc(fmt.games)}</b> Games</span>`);
-  if (fmt.tiebreak) metaParts.push(`<span><b>${esc(fmt.tiebreak)}</b> Tiebreak</span>`);
+  if (live.venue) metaParts.push(`<span><b>${esc(live.venue)}</b></span>`);
+  if (live.startDate) metaParts.push(`<span>Started <b>${esc(formatDate(live.startDate))}</b></span>`);
+  if (fmt.teams) metaParts.push(`<span><b>${esc(fmt.teams)}</b> pairs</span>`);
+  if (fmt.sets) metaParts.push(`<span><b>${esc(fmt.sets)}</b> set</span>`);
+  if (fmt.games) metaParts.push(`<span><b>${esc(fmt.games)}</b> games</span>`);
+  if (fmt.tiebreak) metaParts.push(`<span><b>${esc(fmt.tiebreak)}</b> tiebreak</span>`);
   const standingsBody = document.getElementById("liveStandingsBody");
   const roundNames = Object.keys(liveStandings || {});
   if (standingsBody) {
@@ -1169,7 +1203,7 @@ function populateLivePage({ live = {}, updates = [], liveStandings = {}, schedul
   if (bracketNavButton) bracketNavButton.hidden = knockoutMatches.length === 0;
 
   const currentPhase = getCurrentLivePhase(schedule);
-  if (currentPhase) metaParts.push(`<span class="live-phase-meta">Current Phase <b>${esc(currentPhase)}</b></span>`);
+  if (currentPhase) metaParts.push(`<span class="live-phase-meta">Now playing <b>${esc(currentPhase)}</b></span>`);
   meta.innerHTML = metaParts.join("");
 
   const scheduleBody = document.getElementById("scheduleBody");
@@ -1201,7 +1235,7 @@ function populateLivePage({ live = {}, updates = [], liveStandings = {}, schedul
     if (rest.length) {
       const moreBtn = document.createElement("button");
       moreBtn.className = "load-more-btn";
-      moreBtn.textContent = `Show ${rest.length} Older Update${rest.length === 1 ? "" : "s"}`;
+      moreBtn.textContent = `Show ${rest.length} older update${rest.length === 1 ? "" : "s"}`;
       moreBtn.addEventListener("click", () => {
         moreBtn.insertAdjacentHTML("beforebegin", rest.map((u) => updateCard(u, false)).join(""));
         moreBtn.remove();
@@ -1355,7 +1389,7 @@ function galleryCard(item) {
       ${item.caption || item.date ? `
         <div class="gallery-card-caption">
           ${item.caption ? esc(item.caption) : ""}
-          ${item.date ? `<span class="gallery-card-date">${esc(item.date)}</span>` : ""}
+          ${item.date ? `<span class="gallery-card-date">${esc(formatDate(item.date))}</span>` : ""}
         </div>` : ""}
     </div>`;
 }
@@ -1363,12 +1397,7 @@ function galleryCard(item) {
 async function renderGallery() {
   const app = document.getElementById("app");
   app.innerHTML = `
-    <section class="section-dark section" style="padding-bottom:40px;">
-      <div class="wrap">
-        <span class="eyebrow on-dark">Moments From The Club</span>
-        <h2>Gallery</h2>
-      </div>
-    </section>
+    ${pageHead("Gallery", "Photos and videos of the club, on and off the court.")}
     <section class="section">
       <div class="wrap" id="galleryBody"><div class="skeleton" style="height:240px"></div></div>
     </section>`;
@@ -1395,8 +1424,7 @@ async function renderGallery() {
 
   body.innerHTML = eventOrder.map((event) => `
     <div class="gallery-group">
-      <div class="gallery-group-title">${esc(event)}</div>
-      <div class="gallery-group-meta">${groups[event].length} item${groups[event].length === 1 ? "" : "s"}</div>
+      <h2>${esc(event)}</h2>
       <div class="gallery-grid">${groups[event].map(galleryCard).join("")}</div>
     </div>
   `).join("");
@@ -1406,27 +1434,30 @@ async function renderGallery() {
   }
 }
 
-function renderInquiry() {
+async function renderInquiry() {
   const app = document.getElementById("app");
   app.innerHTML = `
+    ${pageHead("Contact", "Join a session, enter the next tournament, or ask us anything about the club.")}
     <section class="section">
-      <div class="wrap inquiry-grid">
+      <div class="wrap split">
         <div>
-          <span class="eyebrow">Get In Touch</span>
-          <h2>Inquiry</h2>
-          <p style="margin-top:14px;">Want to join a session, register for the next tournament, or ask about the club? Please contact the club directly through Instagram for now.</p>
-          <div class="state-msg inline-warning">The inquiry form is intentionally disabled until it is connected to Google Forms or the Apps Script backend, so no message is accidentally lost.</div>
-          <a class="btn btn-gold" href="https://www.instagram.com/pimtennisclub/" target="_blank" rel="noopener">Message @pimtennisclub</a>
+          <h2>Message us on Instagram</h2>
+          <p>Instagram is the quickest way to reach the club. Tell us your name and whether you have played before.</p>
+          <div class="actions"><a class="btn btn-navy" href="https://www.instagram.com/pimtennisclub/" target="_blank" rel="noopener">Message @pimtennisclub</a></div>
+          <h2 class="spaced">Visit the court</h2>
+          <address>PIM Tennis Arena<br>Pupuk Iskandar Muda, Lhokseumawe, Aceh</address>
+          <p class="link-row"><a class="text-link" id="contactMaps" target="_blank" rel="noopener" hidden>Open in Google Maps</a></p>
         </div>
-        <div class="contact-card">
-          <h3>PIM Tennis Club</h3>
-          <p>Pupuk Iskandar Muda, Lhokseumawe, Aceh</p>
-          <div class="ig-row">
-            <span>@pimtennisclub</span>
-          </div>
-        </div>
+        <div class="map-frame" id="contactMap"></div>
       </div>
     </section>`;
+
+  const home = await getHome();
+  const link = document.getElementById("contactMaps");
+  if (!link) return;
+  const maps = mapsLink(home);
+  if (maps) Object.assign(link, { href: maps, hidden: false });
+  if (home.mapEmbed) document.getElementById("contactMap").innerHTML = `<iframe src="${esc(home.mapEmbed)}" loading="lazy" title="Map of the club's court"></iframe>`;
 }
 
 
@@ -1622,13 +1653,7 @@ async function checkLiveDataSourceForHealth() {
 async function renderHealth() {
   const app = document.getElementById("app");
   app.innerHTML = `
-    <section class="section-dark section" style="padding-bottom:40px;">
-      <div class="wrap">
-        <span class="eyebrow on-dark">Webmaster Safety Check</span>
-        <h2>Site Health</h2>
-        <p style="max-width:680px; margin-top:12px;">Checks the GitHub snapshot, Apps Script connection, and common Google Sheet data issues before users notice them.</p>
-      </div>
-    </section>
+    ${pageHead("Site health", "Checks the GitHub snapshot, the Apps Script connection and common Google Sheet problems before visitors notice them.")}
     <section class="section">
       <div class="wrap" id="healthBody"><div class="skeleton" style="height:220px"></div></div>
     </section>`;
@@ -1645,12 +1670,10 @@ async function renderHealth() {
   body.innerHTML = `
     <div class="health-summary ${statusClass}">
       <div>
-        <span class="eyebrow">Overall Status</span>
-        <h3>${esc(statusText)}</h3>
+        <h2>${esc(statusText)}</h2>
         <p>${result.counts.errors} error${result.counts.errors === 1 ? "" : "s"}, ${result.counts.warnings} warning${result.counts.warnings === 1 ? "" : "s"}</p>
       </div>
-      <div class="health-badge ${statusClass}">${esc(statusText)}</div>
-    </div>
+          </div>
 
     <div class="health-grid">
       <div class="health-card">
@@ -1678,7 +1701,7 @@ async function renderHealth() {
 
     <div class="health-section">
       <div class="health-section-head">
-        <h3>Findings</h3>
+        <h2>Findings</h2>
         <p>Use these messages to correct the Google Sheet or snapshot file.</p>
       </div>
       ${result.issues.length ? `<div class="health-list">${result.issues.map(healthIssueHTML).join("")}</div>` : `<div class="state-msg">No issues found in the current snapshot/API check.</div>`}
@@ -1700,16 +1723,36 @@ const routes = {
 };
 
 function currentRoute() {
-  const hash = location.hash.replace(/^#\//, "");
+  const hash = location.hash.replace(/^#\//, "").split("?")[0];
   return routes[hash] ? hash : "home";
 }
+
+/* Which main menu entry each page belongs to, and its browser tab title. */
+const PAGE_INFO = {
+  home: ["home", ""],
+  live: ["live", "Live"],
+  tournaments: ["tournaments", "Tournaments"],
+  results: ["results", "Results"],
+  gallery: ["gallery", "Gallery"],
+  men: ["rankings", "Men's rankings"],
+  women: ["rankings", "Women's rankings"],
+  doubles: ["rankings", "Doubles rankings"],
+  inquiry: ["inquiry", "Contact"],
+  health: ["", "Site health"]
+};
+const HOME_TITLE = document.title;
 
 async function router() {
   const route = currentRoute();
   if (liveNavStickyCleanup) { liveNavStickyCleanup(); liveNavStickyCleanup = null; }
   if (route !== "live") clearLiveAutoRefresh();
   if (route !== "home" && carouselTimer) { clearInterval(carouselTimer); carouselTimer = null; }
-  document.querySelectorAll("[data-route]").forEach((a) => a.classList.toggle("active", a.dataset.route === route));
+  const [menuEntry, pageTitle] = PAGE_INFO[route];
+  document.title = pageTitle ? `${pageTitle} | PIM Tennis Club` : HOME_TITLE;
+  document.querySelectorAll("[data-route]").forEach((a) => {
+    if (a.dataset.route === menuEntry) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
   closeMenu();
   window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   await routes[route]();
@@ -1777,8 +1820,11 @@ window.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  const loader = document.getElementById("seamLoader");
-  setTimeout(() => loader.classList.add("hide"), 350);
+  // The address after # is the page, so the skip link moves focus itself.
+  document.getElementById("skipLink").addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("app").focus();
+  });
 
   getLive().then((live) => {
     const navLink = document.querySelector('.main-nav a[data-route="live"]');
