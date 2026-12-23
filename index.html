@@ -30,67 +30,44 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Besley:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Besley:wght@600..900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=17.0.0">
 </head>
 <body>
 
-<a class="skip-link" id="skipLink" href="#app">Skip to content</a>
+<a class="skip" id="skipLink" href="#app">Skip to content</a>
 
-<header class="site-header">
-  <div class="wrap header-inner">
-    <a href="#/home" class="brand">
-      <img src="icons/logo.png" alt="" width="48" height="48">
-      <span>PIM Tennis Club</span>
-    </a>
-    <nav class="main-nav" id="mainNav" aria-label="Main">
-      <a href="#/home" data-route="home">Home</a>
-      <a href="#/live" data-route="live"><span class="live-dot"></span>Live</a>
-      <a href="#/tournaments" data-route="tournaments">Tournaments</a>
-      <a href="#/results" data-route="results">Results</a>
-      <a href="#/men" data-route="rankings">Rankings</a>
-      <a href="#/gallery" data-route="gallery">Gallery</a>
-      <a href="#/inquiry" data-route="inquiry">Contact</a>
-    </nav>
-    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav">
-      <span></span><span></span><span></span>
-    </button>
+<header class="top site-header">
+  <a class="badge" href="#/home" aria-label="PIM Tennis Club, home"><img src="icons/logo.png" alt="" width="48" height="48"></a>
+  <div class="top-right">
+    <a class="live-pill" id="livePill" href="#/live" hidden><span class="live-dot"></span>Live</a>
+    <button class="menu-btn" id="menuOpen" type="button">Menu</button>
   </div>
 </header>
 
-<main id="app" tabindex="-1">
-  <section class="hero" aria-label="PIM Tennis Club overview">
-    <div class="wrap hero-inner">
-      <div>
-        <h1>The club of Pupuk Iskandar Muda</h1>
-        <p>PIM Tennis Club publishes player rankings, live tournament standings, match schedules, results and photos for the Pupuk Iskandar Muda tennis community.</p>
-        <noscript><p>This site needs JavaScript to show rankings and results. Please turn it on, or find us on Instagram at @pimtennisclub.</p></noscript>
-      </div>
-      <img class="hero-crest" src="icons/crest.webp" alt="" width="840" height="782">
-    </div>
+<main id="app">
+  <section class="serve">
+    <h1>Work ends. Tennis begins.</h1>
+    <p>PIM Tennis Club, the tennis community of Pupuk Iskandar Muda in Lhokseumawe, Aceh.</p>
+    <noscript><p>This site needs JavaScript to show rankings and results. Please turn it on, or find us on Instagram at @pimtennisclub.</p></noscript>
   </section>
 </main>
 
-<footer class="site-footer">
-  <div class="wrap footer-inner">
-    <div class="footer-brand">
-      <img src="icons/logo.png" alt="" width="72" height="72" loading="lazy">
-      <p><b>PIM Tennis Club</b><br>Pupuk Iskandar Muda, Aceh</p>
-    </div>
-    <nav class="footer-links" aria-label="Footer">
-      <a href="#/tournaments">Tournaments</a>
-      <a href="#/results">Results</a>
-      <a href="#/men">Men's rankings</a>
-      <a href="#/women">Women's rankings</a>
-      <a href="#/doubles">Doubles rankings</a>
-      <a href="#/live">Live</a>
-      <a href="#/gallery">Gallery</a>
-      <a href="#/inquiry">Contact</a>
-    </nav>
-    <a class="btn btn-line-light" id="footerIg" href="https://www.instagram.com/pimtennisclub/" target="_blank" rel="noopener">Follow @pimtennisclub</a>
-  </div>
-  <div class="wrap footer-bottom"><span>Created and edited by Osman Saftari, <span id="footYear"></span></span> <span>Version <span id="appVersion"></span></span></div>
+<footer>
+  <img src="icons/logo.png" alt="" width="64" height="64" loading="lazy">
+  <p>PIM Tennis Club, Pupuk Iskandar Muda, Aceh</p>
+  <p>Created and edited by Osman Saftari, <span id="footYear"></span>. Version <span id="appVersion"></span></p>
 </footer>
+
+<canvas class="ball" width="512" height="512" aria-hidden="true"></canvas>
+<div class="shade" aria-hidden="true"></div>
+<div class="sky" aria-hidden="true"></div>
+<div class="gate" aria-hidden="true"><div class="half a"></div><div class="half b"></div></div>
+
+<dialog class="menu" id="menu" aria-label="Menu">
+  <div class="menu-head"><button class="menu-btn" id="menuClose" type="button">Close</button></div>
+  <div id="menuPages"></div>
+</dialog>
 
 <div class="install-toast" id="installToast">
   <span>Install PIMTC for quick, offline access</span>
@@ -100,6 +77,8 @@
   </div>
 </div>
 
+<script src="js/ball.js?v=17.0.0"></script>
+<script src="js/scenes.js?v=17.0.0"></script>
 <script src="js/app.js?v=17.0.0"></script>
 </body>
 </html>

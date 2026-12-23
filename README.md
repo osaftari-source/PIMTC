@@ -1,16 +1,18 @@
 # PIM Tennis Club — PWA
 
 An installable, offline-capable rewrite of the PIMTC Google Site
-(https://sites.google.com/view/pimtennisclub) — Home, Tournaments,
-Results, Men, Women, and Inquiry — pulling player and tournament data
+(https://sites.google.com/view/pimtennisclub): Home, Schedule, Rankings,
+Results, Tournaments, Gallery, Contact and Live, pulling player and tournament data
 from a Google Sheet so you can update it without touching code.
 
 ## What's in here
 
 ```
 index.html          app shell, all pages render into <main id="app">
-css/style.css        design system (Club crest: navy, white, gold for honours)
-js/app.js             router + data layer + PWA install logic
+css/style.css        the whole design (colors and fonts at the top)
+js/app.js             pages + data layer + PWA install logic
+js/scenes.js          scroll animation on Home and the court between pages
+js/ball.js            the 3D tennis ball
 manifest.json         installability config
 service-worker.js     offline caching
 icons/                app icons
@@ -50,11 +52,9 @@ rankings and tournament info editable from a spreadsheet:
    **Home** (one data row)
    | name | tagline | about | photo | mediaType | instagram | mapEmbed | lat | lng |
    |---|---|---|---|---|---|---|---|---|
-   For a plain picture: put a direct image URL in `photo`, leave `mediaType`
-   blank (or `photo`). To embed an Instagram post/reel or YouTube video in
-   that same spot instead, put that URL in `photo` and set `mediaType` to
-   `instagram` or `youtube`. Leave `photo` blank entirely and the site shows
-   a designed placeholder instead of a broken image.
+   `instagram`, `mapEmbed`, `lat` and `lng` are used by the Contact links and
+   the map. From v17 the opening words and photos on Home no longer come from
+   this tab, so `tagline`, `about`, `photo` and `mediaType` are not shown.
 
    **TournamentRounds** (one row per bullet point)
    | category | roundOrder | roundName | point |
@@ -87,8 +87,8 @@ rankings and tournament info editable from a spreadsheet:
    **Live** (single data row — the current ongoing/most recent tournament)
    | id | name | status | venue | startDate | teams | sets | games | tiebreak | description |
    |---|---|---|---|---|---|---|---|---|---|
-   `status` is `ongoing` or `completed` — this controls the red "LIVE" badge and
-   whether the Home page teaser and nav dot show up.
+   `status` is `ongoing` or `completed` — this controls the red Live button and
+   the "Live now" box on Home.
 
    **Updates** (one row per match update)
    | date | order | round | caption | type | url |
@@ -114,6 +114,13 @@ rankings and tournament info editable from a spreadsheet:
    put the round name in `team1` and leave `team2` blank — it displays as a
    plain label instead of "X vs Y".
 
+   **Events** (optional, one row per upcoming date)
+   | date | time | kind | title | note | place |
+   |---|---|---|---|---|---|
+   Fills the Schedule page and "Next on court" on Home. `kind` is
+   `tournament`, `friendly` or `training`. `time`, `note` and `place` can be
+   blank; a blank place shows PIM Tennis Arena. Past dates hide themselves.
+
    **Gallery** (one row per photo/video, standalone from the live Updates feed)
    | event | date | caption | type | url |
    |---|---|---|---|---|
@@ -123,16 +130,12 @@ rankings and tournament info editable from a spreadsheet:
    `photo` (same embedding rules as Updates — see the posting workflow below
    for where to host photos so they have a real, direct link).
 
-   **HomeGallery** (one row per photo — auto-rotating carousel on the Home page)
+   **HomeGallery** (one row per photo: the two large photos near the end of Home)
    | order | url | caption |
    |---|---|---|
-   Photos only (no Instagram/YouTube — a carousel needs to auto-advance
-   cleanly, which doesn't work well with embedded posts). `url` must be a
-   direct image link (see "Hosting photos" below). `order` controls the
-   sequence, `caption` is optional overlay text. **If this tab has any rows
-   at all, it takes over the Home page photo spot completely** — the single
-   `photo`/`mediaType` fields on the `Home` tab are ignored while HomeGallery
-   has content. Delete all rows here to go back to a single Home photo/embed.
+   Photos only. `url` must be a direct image link (see "Hosting photos"
+   below). The first two by `order` are shown, with `caption` under them.
+   If this tab is empty, the first two photos from Gallery are used.
 
 2. Populate the sheet from your current roster (the `data/*.json`
    files in this project already contain everything currently on the
@@ -214,22 +217,21 @@ So once a live tournament (e.g. the doubles competition) is over:
 
 ## 5. Editing the design
 
-All colors, type, and layout live in `css/style.css` under `:root` at
-the top (`--navy`, `--gold`, fonts, `--r-btn` and `--r-card` for corner
-shapes, etc.) — change values there rather than hunting through
-individual rules. Gold is kept for honours: champions, the ranking
-leader, and players who went through.
+Colors and fonts are at the top of `css/style.css` under `:root`. Gold is
+kept for the crest and the champions.
 
-The year in "Champions of 2026" is `CONFIG.SEASON` in `js/app.js`. Change
-it when a new season's results go in.
-
-The photos in `media/` have lighter copies in `media/small/`, listed under
-`SMALL_PHOTOS` in `js/app.js`. A new photo works without one; add a copy
-only if the original is large.
+- The words on Home are in `homeHTML` in `js/app.js`. Keep exactly two
+  paragraphs in the `about` section, because the animation is timed to them.
+- The scroll timing is in `js/scenes.js`, and the ball is drawn in `js/ball.js`.
+- The year next to the champions is `CONFIG.SEASON` in `js/app.js`. Change
+  it when a new season's results go in.
+- The photos in `media/` have lighter copies in `media/small/`, listed under
+  `SMALL_PHOTOS` in `js/app.js`. A new photo works without one; add a copy
+  only if the original is large.
 
 ## 6. Wiring up the Inquiry form
 
-The Contact page (`#/inquiry`) currently sends visitors to Instagram. To
+The Contact page (`#/contact`) currently sends visitors to Instagram. To
 collect submissions on the site, the simplest option is to point the
 form at a Google Form (Form → Get pre-filled link, or embed the Form
 directly) or extend `apps-script/Code.gs` with a `doPost` handler that
