@@ -78,6 +78,7 @@ const ACTIONS_ = {
   updates: getUpdates_,
   livestandings: getLiveStandings_,
   schedule: getSchedule_,
+  events: getEvents_,
   gallery: getGallery_,
   homegallery: getHomeGallery_,
   health: getHealth_
@@ -579,6 +580,18 @@ function getSchedule_() {
   }));
 }
 
+// Upcoming tournaments, friendly matches and training for the Schedule page.
+function getEvents_() {
+  return sheetRows_("Events").map((r) => ({
+    date: normalizeDate_(r.date),
+    time: text_(r.time),
+    kind: oneOf_(r.kind, ["tournament", "friendly", "training"], "training"),
+    title: text_(r.title),
+    note: text_(r.note),
+    place: text_(r.place)
+  })).filter((r) => r.date && r.title);
+}
+
 function getGallery_() {
   return sheetRows_("Gallery").map((r) => ({
     event: text_(r.event),
@@ -640,6 +653,11 @@ function getHealth_() {
     });
   });
 
+  // The Events tab is optional, so it is only checked once it exists.
+  if (getSheet_("Events")) sheetRows_("Events").forEach(function(r, i) {
+    if (!isValidDateText_(normalizeDate_(r.date)) || !text_(r.date)) issues.push({ sheet:"Events", row:i+2, severity:"warning", message:"Date should use YYYY-MM-DD" });
+    if (!text_(r.title)) issues.push({ sheet:"Events", row:i+2, severity:"warning", message:"Title is blank, so this event is not shown" });
+  });
   sheetRows_("Live").forEach(function(r, i) {
     if (["ongoing", "completed"].indexOf(lowerText_(r.status, "completed")) < 0) issues.push({ sheet:"Live", row:i+2, severity:"warning", message:"Unknown status: " + r.status });
     if (!isValidDateText_(normalizeDate_(r.startDate))) issues.push({ sheet:"Live", row:i+2, severity:"warning", message:"Date should use YYYY-MM-DD" });

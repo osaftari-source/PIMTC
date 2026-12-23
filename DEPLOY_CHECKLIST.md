@@ -72,3 +72,10 @@ For v16.0 manual deployment, upload `data/latest-data.json` together with the up
 - Confirm `#/results` has a Doubles Tournament tab.
 - Confirm `#/doubles` shows separate individual doubles player rankings.
 - If using Google Sheets, upload/import the updated workbook or add the new `Doubles` sheet manually, then update/redeploy `apps-script/Code.gs`.
+
+### v17.0.0 extra checks
+
+- Confirm footer shows `Version pimtc-v17.0.0`. Refresh once more if the old design still appears.
+- Scroll through Home on a phone and open each page from the bottom links and the menu.
+- To use the Schedule page, add the `Events` tab, then redeploy `apps-script/Code.gs` as a new version.
+- Confirm `YOUR_WEB_APP_URL?action=events` returns a list.

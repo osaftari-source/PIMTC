@@ -36,6 +36,14 @@ Allowed values:
 - `instagram`
 - `youtube`
 
+### Events.kind
+
+Allowed values:
+
+- `tournament`
+- `friendly`
+- `training`
+
 ### Standings.qualified
 
 Allowed values:
@@ -43,6 +51,19 @@ Allowed values:
 - `TRUE`
 - `FALSE`
 - blank
+
+## Upcoming dates (Events tab)
+
+Add a tab named `Events` with these headers in the first row:
+
+`date | time | kind | title | note | place`
+
+Example: `2027-01-16 | 16:00 | friendly | PIMTC and friends | Doubles, bring a partner | PIM Tennis Arena`
+
+- Select the `date` and `time` columns and choose **Format > Number > Plain text** first, so the Sheet does not change what you type.
+- `time`, `note` and `place` can stay blank.
+- Past dates disappear from the website by themselves.
+- The tab only works after the new `apps-script/Code.gs` is deployed once. See `DEPLOY_CHECKLIST.md`.
 
 ## Photo URL rule
 
