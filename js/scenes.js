@@ -100,7 +100,15 @@ window.Scenes = (() => {
   const LENS = 1300, CLIMB = [4.95, 7.05];
   const smooth = t => t * t * t * (t * (t * 6 - 15) + 10);
   const tiltAt = u => 90 * (1 - smooth(part(u, ...CLIMB)));
-  const lineAt = u => u < CLIMB[0] ? mix(.27, .5, ease(part(u, 2.5, 3.05))) : Math.max(-.05, .5 - LENS / vh / Math.tan(Math.max(.01, tiltAt(u)) * Math.PI / 180));
+  const lineAt = u => u < 1 ? mix(.94, .27, ease(u)) : u < CLIMB[0] ? mix(.27, .5, ease(part(u, 2.5, 3.05))) : Math.max(-.05, .5 - LENS / vh / Math.tan(Math.max(.01, tiltAt(u)) * Math.PI / 180));
+
+  // Focus follows the ball: the closer it is to the camera, the softer the court behind it
+  const ballSize = () => Math.min(vw * .11, vh * .075, 62);
+  const focusOn = b => {
+    const px = b ? Math.round(clamp(1 - ballSize() * 1.1 / b.r) * 40) / 2 : 0, blur = px < 1 ? 'none' : `blur(${px}px)`;
+    set(floor, 'filter', blur);
+    set(court, 'filter', blur);                            // never while the court opens: a filter would flatten it
+  };
 
   const see = (el, on) => { el.style.visibility = on ? '' : 'hidden'; };
   const drawScenes = s => {
@@ -114,7 +122,6 @@ window.Scenes = (() => {
         set(p, '--gone', part(u, to - .22, to));
         words.forEach((w, i) => set(w, '--on', ease(part(u, from + i * .07, from + .16 + i * .07))));
       });
-      set(floor, '--slide', ease(part(u, .35, .95)));
       set(floor, '--line', lineAt(u));
       set(floor, '--fill', part(u, 2.55, 3));
       see(floor, u < 8.2);
@@ -155,7 +162,7 @@ window.Scenes = (() => {
     const wide = vw > 899, u = s / vh;
     const big = wide ? Math.min(vh * .43, vw * .27) : Math.min(vw * .56, vh * .36);
     const start = wide ? { x: vw * .73, y: vh * .54 } : { x: vw * .5, y: Math.max(vh - big * .84, textEnd + 22 + big) };
-    const r = Math.min(vw * .11, vh * .075, 62), floorY = lineAt(u) * vh - r;
+    const r = ballSize(), floorY = lineAt(u) * vh - r;
     const xs = [.8, .5, .2];
     const ground = (x, y, squash = 0) => {
       const h = clamp((floorY - y) / (vh * .4));
@@ -202,6 +209,7 @@ window.Scenes = (() => {
     if (Math.abs(target - shown) < .4) shown = target;
     drawScenes(shown);
     const b = ball && ballAt(shown);
+    focusOn(shown < 8.2 * vh ? b : null);
     canvas.style.visibility = b ? '' : 'hidden';
     shade.style.opacity = b?.shade ? b.shade[4] : 0;
     const age = (now - born) / 1000, dropping = age < 1.5 && shown < vh;

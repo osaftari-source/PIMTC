@@ -17,7 +17,7 @@ const CONFIG = {
   LIVE_BACKGROUND_REFRESH_MS: 30 * 1000,
   DATA_FALLBACK_DELAY_MS: 1600,
   SEASON: "2026",
-  VERSION: "pimtc-v17.0.1",
+  VERSION: "pimtc-v17.0.2",
   SNAPSHOT_URL: "data/latest-data.json"
 };
 

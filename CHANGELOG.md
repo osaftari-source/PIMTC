@@ -1,5 +1,8 @@
 # Changelog
 
+## pimtc-v17.0.2: Camera focus
+- On Home, the court and net go out of focus when the ball is close to the camera and sharpen as it moves away.
+
 ## pimtc-v17.0.1: No install message
 - Removed the "Install PIMTC" message. The site still works offline.
 
