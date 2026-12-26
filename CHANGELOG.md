@@ -1,5 +1,17 @@
 # Changelog
 
+## pimtc-v17.1.0: Calmer Home, members and the court week
+- Calmer look on every page: smaller, lighter text, thin lines, and one object with one short message per screen on Home.
+- Visitors can drag the ball to spin it and tap it to bounce it. Swiping up and down still scrolls the page.
+- Home now shows the members (total, then Karyawan, Karyawati and PIKA), the upcoming dates, "Come and play" and the weekly court schedule with today marked. The champions, top five, title matches, posters and player photos are no longer on Home.
+- The Tournaments page starts with the tournaments the club has held and their winners.
+- Page links come in two groups, "For members" and "About the club", on every page and in the menu.
+- A solid bar sits behind the Menu button once text can scroll under it.
+- Events can last several days (`until`) or have only a month (`2027-03`), and say whether they are at our court or away.
+- New file `data/club.json` holds the member numbers, the court week and the past tournaments. `data/events.json` holds the upcoming events until the Sheet's `Events` tab has a row.
+- Fresh Sheet data is no longer replaced by the saved copy when the Sheet answers first.
+- Apps Script: `events` now also returns `until`. Redeploy `apps-script/Code.gs` to use it. Everything else works without redeploying.
+
 ## pimtc-v17.0.3: One swipe, one section
 - On phones, each swipe on Home stops at the next section, however hard the swipe. Long lists still scroll freely.
 - Removed the dark strip at the bottom of the screen when the address bar hides.

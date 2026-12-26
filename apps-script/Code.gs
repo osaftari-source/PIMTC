@@ -583,7 +583,8 @@ function getSchedule_() {
 // Upcoming tournaments, friendly matches and training for the Schedule page.
 function getEvents_() {
   return sheetRows_("Events").map((r) => ({
-    date: normalizeDate_(r.date),
+    date: normalizeDate_(r.date),   // YYYY-MM-DD, or YYYY-MM until the day is known
+    until: normalizeDate_(r.until), // last day, for events of several days
     time: text_(r.time),
     kind: oneOf_(r.kind, ["tournament", "friendly", "training"], "training"),
     title: text_(r.title),
@@ -655,7 +656,8 @@ function getHealth_() {
 
   // The Events tab is optional, so it is only checked once it exists.
   if (getSheet_("Events")) sheetRows_("Events").forEach(function(r, i) {
-    if (!isValidDateText_(normalizeDate_(r.date)) || !text_(r.date)) issues.push({ sheet:"Events", row:i+2, severity:"warning", message:"Date should use YYYY-MM-DD" });
+    if (!/^\d{4}-\d{2}(-\d{2})?$/.test(normalizeDate_(r.date))) issues.push({ sheet:"Events", row:i+2, severity:"warning", message:"Date should use YYYY-MM-DD, or YYYY-MM until the day is known" });
+    if (!isValidDateText_(normalizeDate_(r.until))) issues.push({ sheet:"Events", row:i+2, severity:"warning", message:"Until should use YYYY-MM-DD or stay blank" });
     if (!text_(r.title)) issues.push({ sheet:"Events", row:i+2, severity:"warning", message:"Title is blank, so this event is not shown" });
   });
   sheetRows_("Live").forEach(function(r, i) {

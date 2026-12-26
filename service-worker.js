@@ -1,4 +1,4 @@
-const CACHE_NAME = "pimtc-v17-0-3";
+const CACHE_NAME = "pimtc-v17-1-0";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,11 +6,11 @@ const APP_SHELL = [
   "./robots.txt",
   "./sitemap.xml",
   "./css/style.css",
-  "./css/style.css?v=17.0.3",
+  "./css/style.css?v=17.1.0",
   "./js/app.js",
-  "./js/app.js?v=17.0.3",
-  "./js/ball.js?v=17.0.3",
-  "./js/scenes.js?v=17.0.3",
+  "./js/app.js?v=17.1.0",
+  "./js/ball.js?v=17.1.0",
+  "./js/scenes.js?v=17.1.0",
   "./data/home.json",
   "./data/men.json",
   "./data/women.json",
@@ -24,6 +24,7 @@ const APP_SHELL = [
   "./data/live-standings.json",
   "./data/schedule.json",
   "./data/events.json",
+  "./data/club.json",
   "./data/gallery.json",
   "./data/home-gallery.json",
   "./data/latest-data.json",

@@ -115,15 +115,21 @@ void main(){
   const U = { turn: at('turn'), has: at('hasCrest'), px: at('px') };
   const ball = {
     // rx, ry, rz in radians; size in screen pixels across
-    draw(rx, ry, rz, size) {
+    draw(rx, ry, rz, size, hand) {
       const want = Math.min(innerWidth < 900 ? 800 : 1100, [128, 256, 512, 800, 1100].find(n => n >= size * Math.min(devicePixelRatio, 2)) || 1100);
       if (canvas.width !== want) { canvas.width = canvas.height = want; gl.viewport(0, 0, want, want); }
       const [a, b, c, d, e, f] = [Math.cos(rx), Math.sin(rx), Math.cos(ry), Math.sin(ry), Math.cos(rz), Math.sin(rz)];
       // columns of (Rx * Ry * Rz) transposed
-      gl.uniformMatrix3fv(U.turn, false, [
+      let m = [
         c * e, -c * f, d,
         a * f + b * d * e, a * e - b * d * f, -b * c,
-        b * f - a * d * e, b * e + a * d * f, a * c]);
+        b * f - a * d * e, b * e + a * d * f, a * c];
+      if (hand) {                                          // the visitor's own spin, a quaternion, comes last
+        const [w, x, y, z] = hand;
+        const h = [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)];
+        m = m.map((_, i) => { const col = i / 3 | 0, row = i % 3; return m[row] * h[col] + m[row + 3] * h[col + 3] + m[row + 6] * h[col + 6]; });
+      }
+      gl.uniformMatrix3fv(U.turn, false, m);
       gl.uniform1f(U.px, 2.12 / want);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

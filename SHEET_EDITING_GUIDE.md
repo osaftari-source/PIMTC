@@ -56,14 +56,26 @@ Allowed values:
 
 Add a tab named `Events` with these headers in the first row:
 
-`date | time | kind | title | note | place`
+`date | until | time | kind | title | note | place`
 
-Example: `2027-01-16 | 16:00 | friendly | PIMTC and friends | Doubles, bring a partner | PIM Tennis Arena`
+Example: `2027-01-16 | | 16:00 | friendly | PIMTC and friends | Doubles, bring a partner | PIM Tennis Arena`
 
-- Select the `date` and `time` columns and choose **Format > Number > Plain text** first, so the Sheet does not change what you type.
-- `time`, `note` and `place` can stay blank.
+- `until` is the last day of an event that takes several days. Leave it blank for one day.
+- If you only know the month, type it as `2027-03`. The site shows "Date to be confirmed".
+- A place other than PIM Tennis Arena is shown as away.
+- Until this tab has a row, the site shows the events in `data/events.json`. After that it shows only the tab, so copy those events over first.
+- Select the `date`, `until` and `time` columns and choose **Format > Number > Plain text** first, so the Sheet does not change what you type.
+- `until`, `time`, `note` and `place` can stay blank.
 - Past dates disappear from the website by themselves.
 - The tab only works after the new `apps-script/Code.gs` is deployed once. See `DEPLOY_CHECKLIST.md`.
+
+## Members, court week and past tournaments
+
+These are not in the Sheet. They are in `data/club.json` in the GitHub repo:
+
+- `members`: each group and its number. The site adds up the total.
+- `week`: the playing hours, who has which court each day, nights, weekends and the note.
+- `tournaments`: tournaments the club has held. Leave `when` or `photo` empty (`""`) if you don't have it yet and the site leaves it out.
 
 ## Photo URL rule
 
