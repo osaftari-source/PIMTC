@@ -1,0 +1,86 @@
+{
+  "members": [
+    {
+      "name": "Karyawan",
+      "count": 28
+    },
+    {
+      "name": "Karyawati",
+      "count": 19
+    },
+    {
+      "name": "PIKA",
+      "count": 37
+    }
+  ],
+  "week": {
+    "hours": "Monday to Friday, 16:30 to 18:30 WIB",
+    "days": [
+      {
+        "day": "Monday",
+        "courts": [
+          "Karyawan",
+          "PIKA",
+          "Coaching karyawati"
+        ]
+      },
+      {
+        "day": "Tuesday",
+        "courts": [
+          "Karyawan",
+          "Karyawati",
+          "Coaching PIKA and karyawati"
+        ]
+      },
+      {
+        "day": "Wednesday",
+        "courts": [
+          "Karyawan",
+          "Karyawati and PIKA",
+          "Coaching karyawati"
+        ]
+      },
+      {
+        "day": "Thursday",
+        "courts": [
+          "Karyawan",
+          "Karyawati",
+          "Coaching children"
+        ]
+      },
+      {
+        "day": "Friday",
+        "courts": [
+          "Karyawan",
+          "PIKA",
+          "Coaching children"
+        ]
+      }
+    ],
+    "night": "Open sharing after 18:30",
+    "weekend": "Open sharing all day. Every court is open to the whole PIM family",
+    "note": "Court 3 is flexible. If a group isn't coaching, another group can use it."
+  },
+  "tournaments": [
+    {
+      "title": "PIMTC 500 Men's Doubles",
+      "about": "Pairs drawn at random, two groups, then semifinals and a final.",
+      "when": "25 June to 21 July 2026",
+      "who": "8 pairs",
+      "winners": "Arief and Moeda",
+      "photo": "media/Q3zga5E.jpg",
+      "photoText": "Poster for the opening match of the men's doubles tournament",
+      "results": "doubles"
+    },
+    {
+      "title": "Singles Tennis Championship",
+      "about": "Groups, semifinals and a final for the men, and a round robin for the women.",
+      "when": "",
+      "who": "14 men and 5 women",
+      "winners": "Mansurni and Mauliza Arsita",
+      "photo": "",
+      "photoText": "",
+      "results": "men"
+    }
+  ]
+}

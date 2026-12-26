@@ -114,9 +114,10 @@ rankings and tournament info editable from a spreadsheet:
    plain label instead of "X vs Y".
 
    **Events** (optional, one row per upcoming date)
-   | date | time | kind | title | note | place |
-   |---|---|---|---|---|---|
-   Fills the Schedule page and "Next on court" on Home. `kind` is
+   | date | until | time | kind | title | note | place |
+   |---|---|---|---|---|---|---|
+   Fills the Schedule page and the dates on Home. `date` can be only a month
+   (`2027-03`); `until` is the last day of a longer event. `kind` is
    `tournament`, `friendly` or `training`. `time`, `note` and `place` can be
    blank; a blank place shows PIM Tennis Arena. Past dates hide themselves.
 
