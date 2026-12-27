@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PIM Tennis Arena</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="PIM Tennis Arena">
+<meta property="og:description" content="Open the full link to see the courts in 3D.">
+<meta name="theme-color" content="#0A1F3D">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../icons/favicon-48.png">
+<style>html,body{height:100%;margin:0;background:#0A1F3D;color:#C9D7E8;font:400 16px/1.5 Figtree,system-ui,sans-serif}main{min-height:100%;display:grid;place-content:center;gap:12px;text-align:center;padding:24px;box-sizing:border-box}p{margin:0;max-width:30em}.bar{width:220px;height:2px;margin:auto;background:rgba(255,255,255,.2)}i{display:block;height:100%;width:0;background:#D9E44A}</style>
+</head><body><main role="status"><p id="m">Opening the courts</p><div class="bar"><i id="f"></i></div><p id="n">0%</p></main>
+<script>
+// The page is encrypted. Its key is the part of the link after the # and is never sent to the server.
+addEventListener('hashchange',()=>location.reload());
+(async()=>{
+  const $=i=>document.getElementById(i),stop=t=>{$('m').textContent=t;$('f').parentNode.remove();$('n').remove()};
+  let key;try{const s=atob(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/'));if(s.length!==16)throw 0;
+    key=await crypto.subtle.importKey('raw',Uint8Array.from(s,c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])}
+  catch(e){return stop('This link is not complete. Please ask the person who sent it for the full link.')}
+  let b;try{const r=await fetch('page.bin?v=b2b59a81');if(!r.ok)throw 0;const rd=r.body.getReader(),p=[];let n=0;
+    for(;;){const{done,value}=await rd.read();if(done)break;p.push(value);n+=value.length;const q=Math.min(99,Math.round(n/10238756*100))+'%';$('f').style.width=q;$('n').textContent=q}
+    b=new Uint8Array(await new Blob(p).arrayBuffer())}
+  catch(e){return stop('The page could not be loaded. Please check your connection and try again.')}
+  let h;try{const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},key,b.subarray(12));
+    h=await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+  catch(e){return stop('This link does not work. Please ask the person who sent it for the full link, or update your browser.')}
+  document.open();document.write(h);document.close();
+})();
+</script></body></html>
