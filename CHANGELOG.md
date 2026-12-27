@@ -1,5 +1,8 @@
 # Changelog
 
+## pimtc-v17.2.1: Clubhouse roof in the 3D court
+- The clubhouse now has its real roof shape: a grey tiled roof, hipped at both ends, on a flat roof with a low raised edge.
+
 ## pimtc-v17.2.0: The court in 3D
 - New page `arena/`: a 3D model of PIM Tennis Arena as it is today, with Lapangan 1, 2 and 3, the clubhouse, the futsal court, the stands and the parking area. Visitors can turn it around, jump to each court, or walk through it, by day, at sunrise or under the lights.
 - Links to it: "See it in 3D" under "Come and play" on Home and on Contact, and "The court in 3D" in the menu and page links.
