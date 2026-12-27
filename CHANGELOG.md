@@ -1,5 +1,10 @@
 # Changelog
 
+## pimtc-v17.2.0: The court in 3D
+- New page `arena/`: a 3D model of PIM Tennis Arena as it is today, with Lapangan 1, 2 and 3, the clubhouse, the futsal court, the stands and the parking area. Visitors can turn it around, jump to each court, or walk through it, by day, at sunrise or under the lights.
+- Links to it: "See it in 3D" under "Come and play" on Home and on Contact, and "The court in 3D" in the menu and page links.
+- The 3D files (about 9 MB) load only when someone opens that page, and are kept on the device until the next version.
+
 ## pimtc-v17.1.0: Calmer Home, members and the court week
 - Calmer look on every page: smaller, lighter text, thin lines, and one object with one short message per screen on Home.
 - Visitors can drag the ball to spin it and tap it to bounce it. Swiping up and down still scrolls the page.
