@@ -17,8 +17,8 @@ addEventListener('hashchange',()=>location.reload());
   let key;try{const s=atob(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/'));if(s.length!==16)throw 0;
     key=await crypto.subtle.importKey('raw',Uint8Array.from(s,c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])}
   catch(e){return stop('This link is not complete. Please ask the person who sent it for the full link.')}
-  let b;try{const r=await fetch('page.bin?v=b2b59a81');if(!r.ok)throw 0;const rd=r.body.getReader(),p=[];let n=0;
-    for(;;){const{done,value}=await rd.read();if(done)break;p.push(value);n+=value.length;const q=Math.min(99,Math.round(n/10238756*100))+'%';$('f').style.width=q;$('n').textContent=q}
+  let b;try{const r=await fetch('page.bin?v=99e26867');if(!r.ok)throw 0;const rd=r.body.getReader(),p=[];let n=0;
+    for(;;){const{done,value}=await rd.read();if(done)break;p.push(value);n+=value.length;const q=Math.min(99,Math.round(n/10365365*100))+'%';$('f').style.width=q;$('n').textContent=q}
     b=new Uint8Array(await new Blob(p).arrayBuffer())}
   catch(e){return stop('The page could not be loaded. Please check your connection and try again.')}
   let h;try{const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},key,b.subarray(12));

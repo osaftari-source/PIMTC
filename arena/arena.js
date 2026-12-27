@@ -188,8 +188,9 @@ function go(k,cut){
     const far=camera.position.y>4;const p=far?V(-11.6,18,1.65):camera.position.clone();walk.yaw=far?Math.PI+.12:Math.atan2(-d.x,-d.z);walk.pitch=0;solve(p,p);p.y=floor(p)+1.65;
     walk.pos.copy(p);walk.to=null;place(p,look(p),cut);$('hint').textContent=touch?'Tap the ground to walk there, drag to look':'Click the ground or use the arrow keys to walk, drag to look';canvas.focus({preventScroll:true});return;
   }
+  if(mode==='orbit'){orbit.autoRotate=false;orbit.enableDamping=false;orbit.update();orbit.enableDamping=!calm} // stop any leftover turning
   mode='orbit';const[,from,aim,big]=views[k];let f=from.clone();
-  if(portrait())big?f=V(6,96,84):f.sub(aim).multiplyScalar(1.12).add(aim);
+  if(portrait())big?f=V(6,96,84):f.sub(aim).multiplyScalar(1.12).add(aim);if(/trees|mid|pink/.test(k))f.z=Math.max(f.z,-18.1);
   orbit.autoRotate=!!big&&!calm&&!Q.has('still');$('hint').textContent=touch?'Drag to turn, pinch to come closer':'Drag to turn, scroll to come closer';place(f,aim.clone(),cut);
 }
 const look=p=>new THREE.Vector3(-Math.sin(walk.yaw)*Math.cos(walk.pitch),Math.sin(walk.pitch),-Math.cos(walk.yaw)*Math.cos(walk.pitch)).add(p);
