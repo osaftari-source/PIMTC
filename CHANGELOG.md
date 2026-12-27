@@ -1,5 +1,8 @@
 # Changelog
 
+## pimtc-v17.2.2: Small fixes in the 3D court
+- On phones, the Lapangan views no longer start behind the fence.
+
 ## pimtc-v17.2.1: Clubhouse roof in the 3D court
 - The clubhouse now has its real roof shape: a grey tiled roof, hipped at both ends, on a flat roof with a low raised edge.
 
