@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PIM Tennis Arena in 3D | PIM Tennis Club</title>
+<meta name="description" content="Explore PIM Tennis Arena in 3D: three tennis courts, the clubhouse, the futsal court and the stands. Turn it around or walk through it, by day, at sunrise or under the lights.">
+<link rel="canonical" href="https://osaftari-source.github.io/PIMTC/arena/">
+<meta name="theme-color" content="#0A1F3D">
+<link rel="icon" href="../icons/favicon-48.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Besley:wght@600&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="arena.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head><body>
+<canvas id="view" tabindex="0" aria-label="3D model of PIM Tennis Arena. Drag to look around."></canvas>
+<header><a class="back" href="../">Back to the club</a><h1>PIM Tennis Arena</h1><p id="hint">Drag to turn, pinch or scroll to come closer</p></header>
+<nav id="ui" hidden>
+  <div class="row" id="kinds" role="group" aria-label="Version"></div>
+  <div class="row" id="places" role="group" aria-label="Viewpoint"></div>
+  <div class="row" id="times" role="group" aria-label="Time of day"></div>
+</nav>
+<p id="wait" hidden role="status">Loading this version <span id="waitpct"></span></p>
+<noscript><p id="wait">The 3D court needs JavaScript. Please turn it on.</p></noscript>
+<div id="load"><p>Opening the courts</p><div class="bar"><i id="fill"></i></div><p id="pct">0%</p></div>
+<script type="module" src="arena.js"></script>
+</body></html>

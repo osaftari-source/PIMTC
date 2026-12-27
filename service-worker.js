@@ -1,4 +1,4 @@
-const CACHE_NAME = "pimtc-v17-1-0";
+const CACHE_NAME = "pimtc-v17-2-0";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,11 +6,11 @@ const APP_SHELL = [
   "./robots.txt",
   "./sitemap.xml",
   "./css/style.css",
-  "./css/style.css?v=17.1.0",
+  "./css/style.css?v=17.2.0",
   "./js/app.js",
-  "./js/app.js?v=17.1.0",
-  "./js/ball.js?v=17.1.0",
-  "./js/scenes.js?v=17.1.0",
+  "./js/app.js?v=17.2.0",
+  "./js/ball.js?v=17.2.0",
+  "./js/scenes.js?v=17.2.0",
   "./data/home.json",
   "./data/men.json",
   "./data/women.json",
@@ -71,6 +71,20 @@ self.addEventListener("fetch", (event) => {
           return res;
         })
         .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // The 3D court is large: keep the first copy until the next version instead of fetching it on every visit.
+  if (url.origin === self.location.origin && url.pathname.includes("/arena/")) {
+    event.respondWith(
+      caches.match(request).then((cached) => cached || fetch(request).then((res) => {
+        if (res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        }
+        return res;
+      }))
     );
     return;
   }

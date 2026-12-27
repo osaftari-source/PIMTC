@@ -495,3 +495,4 @@ summary::-webkit-details-marker{ display:none; }
 .now .pill{ background:var(--ball); color:var(--night); }
 .live-pill{ min-height:46px; }
 .menu .links{ background:none; }
+.ways .pill{ margin:0 8px 10px 0; }

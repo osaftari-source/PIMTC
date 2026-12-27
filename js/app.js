@@ -17,7 +17,7 @@ const CONFIG = {
   LIVE_BACKGROUND_REFRESH_MS: 30 * 1000,
   DATA_FALLBACK_DELAY_MS: 1600,
   SEASON: "2026",
-  VERSION: "pimtc-v17.1.0",
+  VERSION: "pimtc-v17.2.0",
   SNAPSHOT_URL: "data/latest-data.json"
 };
 
@@ -331,7 +331,8 @@ function pairName(name) {
   return String(name || "").replace(/\s*\/\s*/g, " & ");
 }
 
-/* The pages offered at the bottom of every page and in the menu, in two groups. */
+/* The pages offered at the bottom of every page and in the menu, in two groups.
+   A name that ends in "/" is a folder with its own page, not a page of this app. */
 const PAGE_GROUPS = [
   ["For members", [
     ["schedule", "Schedule", "Tournaments, friendlies and training"],
@@ -340,6 +341,7 @@ const PAGE_GROUPS = [
   ]],
   ["About the club", [
     ["tournaments", "Tournaments", "The ones we've held, and how they went"],
+    ["arena/", "The court in 3D", "Turn it around, or walk through it"],
     ["gallery", "Gallery", "Photos and posters"],
     ["contact", "Contact", "Join us or find the court"]
   ]]
@@ -347,7 +349,7 @@ const PAGE_GROUPS = [
 
 function pageLinks(inMenu = false) {
   const here = currentRoute();
-  const link = ([route, name, note]) => `<a href="#/${route}"${route === here ? ' aria-current="page"' : ""}><b>${name}</b><span>${note}</span></a>`;
+  const link = ([route, name, note]) => `<a href="${route.endsWith("/") ? route : `#/${route}`}"${route === here ? ' aria-current="page"' : ""}><b>${name}</b><span>${note}</span></a>`;
   return `<nav class="${inMenu ? "links " : ""}groups" aria-label="Pages">
     ${inMenu ? `<div class="pages home-link">${link(["home", "Home", "Back to the start"])}</div>` : ""}
     ${PAGE_GROUPS.map(([title, list]) => `<div class="group"><h2>${title}</h2><div class="pages">${list.map(link).join("")}</div></div>`).join("")}</nav>`;
@@ -568,7 +570,7 @@ function homeHTML({ home, events, live, club }) {
       <div data-events="4">${eventsBlock(events, 4)}</div></div></section>
     <section class="flow join pad" data-sky="#0A1F3D #1A4A80"><div class="inner"><h2>Come and play</h2>
       <p>Tell us your name and whether you have played before.</p>
-      <div class="go"><a class="pill" href="${esc(home.instagram || INSTAGRAM)}" target="_blank" rel="noopener">Message @pimtennisclub</a>${maps ? `<a class="plain" href="${esc(maps)}" target="_blank" rel="noopener">Find the court</a>` : ""}</div></div></section>
+      <div class="go"><a class="pill" href="${esc(home.instagram || INSTAGRAM)}" target="_blank" rel="noopener">Message @pimtennisclub</a>${maps ? `<a class="plain" href="${esc(maps)}" target="_blank" rel="noopener">Find the court</a>` : ""}<a class="plain" href="arena/">See it in 3D</a></div></div></section>
     ${weekHTML(club?.week)}
     <section class="flow links" data-sky="#0A1F3D #17447A"><div class="inner">${pageLinks()}</div></section>
   </div>`;
@@ -1264,7 +1266,7 @@ function contactHTML({ home }) {
       <div><h2>Message us</h2><p>Instagram is the quickest way to reach the club. Tell us your name and whether you have played before.</p>
         <a class="pill" href="${esc(home.instagram || INSTAGRAM)}" target="_blank" rel="noopener">Message @pimtennisclub</a></div>
       <div><h2>Visit the court</h2><address>PIM Tennis Arena<br>Pupuk Iskandar Muda, Lhokseumawe, Aceh</address>
-        ${maps ? `<a class="pill" href="${esc(maps)}" target="_blank" rel="noopener">Open in Google Maps</a>` : ""}</div>
+        ${maps ? `<a class="pill" href="${esc(maps)}" target="_blank" rel="noopener">Open in Google Maps</a>` : ""} <a class="pill" href="arena/">See it in 3D</a></div>
     </div>
     ${home.mapEmbed ? `<div class="map-frame"><iframe src="${esc(home.mapEmbed)}" loading="lazy" title="Map of the club's court"></iframe></div>` : ""}`);
 }
