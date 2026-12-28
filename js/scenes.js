@@ -69,6 +69,7 @@ window.Scenes = (() => {
     for (const f of flows) {
       list.push([f.at.top, f.matches('.links') ? document.body.getBoundingClientRect().bottom + scrollY - f.at.top : f.at.end - f.at.top]);   // full height, so a long list still scrolls freely
     }
+    ledges = list.map(([y, tall = 1]) => ({ y, end: tall > innerHeight * 1.1 ? y + tall - innerHeight : y }));   // a sliver of empty space isn't worth a scroll
     const marks = $$('.stop', box);
     if (marks.length !== list.length) {
       for (const m of marks) m.remove();
@@ -77,6 +78,80 @@ window.Scenes = (() => {
     }
     list.forEach(([y, tall = 1], i) => { marks[i].style.top = Math.round(y - top) + 'px'; marks[i].style.height = Math.floor(tall) + 'px'; });
   };
+
+  // ---------- With a mouse wheel or a trackpad, one turn or flick also moves one scene, at a steady pace.
+  // Inside a list taller than the screen it scrolls freely, and stops at the end of the list
+  let ledges = [], ride = null, again = 0, lastWheel = 0, level = 0, sum = 0, used = false, lastBy = 0, growing = 0;
+  const touchy = matchMedia('(pointer: coarse)');          // the CSS stops do this on touch screens
+  const farthest = () => root.scrollHeight - innerHeight;
+  const moveTo = to => { scrollTo({ top: to, behavior: 'instant' }); return scrollY; };
+  const step = way => {
+    const y = scrollY, next = way > 0 ? ledges.find(l => l.y > y + 3)?.y : ledges.findLast(l => l.end < y - 3)?.end;
+    const to = Math.min(farthest(), Math.max(0, next ?? (way > 0 ? farthest() : 0)));
+    if (Math.abs(to - y) < 2) return;
+    const far = Math.abs(to - y) / vh;
+    start({ way, from: y, to, t: 0, time: Math.min(1.7, .75 + .5 * far) });
+  };
+  const start = r => {
+    const idle = !ride;
+    ride = { ...r, at: scrollY, now: performance.now() };
+    again = 0;
+    if (idle) requestAnimationFrame(travel);
+  };
+  const travel = now => {
+    const r = ride;
+    if (!r || !home || !moves || Math.abs(scrollY - r.at) > 3) { ride = null; return; }   // the scrollbar, a key or a link took over
+    const dt = Math.min(.05, Math.max(0, now - r.now) / 1000);
+    r.now = now;
+    if (r.free) {
+      r.pos = mix(r.pos, r.to, 1 - Math.exp(-dt * 12));
+      if (Math.abs(r.to - r.pos) < .6) r.pos = r.to;
+      r.at = moveTo(r.pos);
+      if (r.pos === r.to) ride = null;
+    } else {
+      r.t = Math.min(1, r.t + dt / r.time);
+      r.at = moveTo(mix(r.from, r.to, ease(r.t)));
+      if (r.t === 1) { ride = null; if (again) step(again); }
+    }
+    if (ride) requestAnimationFrame(travel);
+  };
+  addEventListener('wheel', e => {
+    if (!home || !moves || touchy.matches || e.ctrlKey || e.shiftKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const menu = $('dialog[open]');
+    if (menu && menu.scrollHeight > menu.clientHeight) return;
+    e.preventDefault();
+    if (menu) return;
+    const by = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1), way = Math.sign(by), size = Math.abs(by);
+    // A trackpad keeps sending ever smaller moves after a flick. A pause, or moves that grow again, is a new flick
+    const notch = size >= 50 && by === lastBy && (e.deltaMode === 1 || Math.abs(e.wheelDeltaY) % 120 === 0);
+    growing = size > 12 && size > Math.abs(level) * 1.5 ? growing + 1 : 0;
+    if (e.timeStamp - lastWheel > 160 || way !== Math.sign(level) || growing > 3) {
+      sum = growing = 0;
+      used = false;
+      level = by;
+    } else level = mix(level, by, growing ? .08 : .3);
+    lastWheel = e.timeStamp;
+    lastBy = by;
+    sum += size;
+    if (sum < 8) return;                                   // fingers resting on the trackpad
+    if (ride && !ride.free) {
+      if (used) return;
+      used = true;
+      if (way !== ride.way) step(way);
+      else if (ride.t > .5) again = way;
+      return;
+    }
+    const y = ride ? ride.to : scrollY, list = ledges.findLast(l => l.y <= y + 3);
+    const edge = list && Math.min(farthest(), way > 0 ? list.end : list.y);
+    if (list && list.end > list.y && y < list.end + 3 && (edge - y) * way > 2) {
+      const to = way > 0 ? Math.min(edge, y + by) : Math.max(edge, y + by);
+      used = true;
+      if (ride) ride.to = to; else start({ free: true, pos: scrollY, to });
+    } else if (!ride && (!used || notch)) {
+      used = true;
+      step(way);
+    }
+  }, { passive: false });
 
   const DEEP = '#061429';
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -359,9 +434,9 @@ window.Scenes = (() => {
       shown = scrollY;
       refresh();
     },
-    unmount() { sizes.disconnect(); home = null; refresh(); },
+    unmount() { sizes.disconnect(); home = ride = null; refresh(); },
     measure() { if (home) refresh(); },
-    jump() { shown = scrollY; ask(); bar(); },
+    jump() { ride = null; shown = scrollY; ask(); bar(); },
     busy: () => gate.classList.contains('run'),
     gate(turn) {
       if (still.matches) return turn();
