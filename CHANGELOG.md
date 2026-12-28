@@ -1,5 +1,9 @@
 # Changelog
 
+## pimtc-v17.2.3: Calmer scrolling on computers
+- On Home, one trackpad flick or turn of the mouse wheel moves one scene at a steady pace, however hard it is. Before, one flick could pass three scenes.
+- Lists taller than the screen still scroll freely. The keyboard and the scrollbar work as before.
+
 ## pimtc-v17.2.2: Small fixes in the 3D court
 - On phones, the Lapangan views no longer start behind the fence.
 
