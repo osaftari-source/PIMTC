@@ -1,5 +1,8 @@
 # Changelog
 
+## pimtc-v17.3.2: One Point Slam Grand Final court
+- The page says that the Grand Final is on Lapangan 1.
+
 ## pimtc-v17.3.1: One Point Slam on two courts
 - The Main Draw is on Lapangan 1 and the Redemption Draw on Lapangan 2. The page shows the match on each court at the same time, and the organiser can press either winner.
 - The big screen shows the two brackets in turn. The time per point now counts both courts.
