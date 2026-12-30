@@ -86,6 +86,17 @@ button.side:active{ background:var(--ball); transform:scale(.98); }
 .board :focus-visible{ outline-color:var(--ball); }
 .board .foot{ margin-top:16px; font-size:clamp(16px,1.4vw,20px); font-weight:500; }
 
+/* Both courts at once */
+.lanes{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px clamp(24px,4vw,64px); }
+.lane .head{ align-items:baseline; } .lane .head span:first-child{ font-size:clamp(22px,2.3vw,34px); font-weight:900; letter-spacing:-.02em; }
+.lane .duel{ gap:10px; margin-top:12px; }
+.lane .duel .vs{ font-size:18px; }
+.lane .side{ min-height:clamp(118px,12vw,180px); padding:14px 8px; gap:10px; }
+.lane .side b{ font-size:clamp(22px,2.7vw,44px); } .lane .side.long b{ font-size:clamp(19px,2vw,32px); }
+.lane .side .lives{ font-size:22px; }
+.idle{ display:grid; place-items:center; min-height:clamp(118px,12vw,180px); margin-top:12px; padding:16px; border:2px solid rgba(255,255,255,.55); border-radius:18px; text-align:center; font-size:19px; font-weight:600; }
+.then{ margin-top:10px; font-size:17px; overflow-wrap:anywhere; } .then b{ font-weight:700; }
+
 /* Two lives, two balls */
 .lives{ display:inline-flex; gap:5px; vertical-align:-.1em; }
 .lives i{ width:1em; height:1em; border-radius:50%; border:1.5px solid var(--ink); background:radial-gradient(circle at -25% 50%,transparent 57%,#fff 59% 69%,transparent 71%),var(--ball); }
@@ -187,7 +198,9 @@ dialog .row{ margin-top:20px; } dialog .row > button{ flex:1 1 auto; }
 .big .board.won h2{ font-size:clamp(60px,10vw,190px); }
 .big .board.won p,.big .board.won dd{ font-size:clamp(24px,2.6vw,48px); } .big .board.won dt{ font-size:24px; }
 .big .duel{ margin-top:10px; }
-.big .side{ min-height:17vh; padding:10px; }
+.big .side,.big .idle{ min-height:15vh; padding:10px; }
+.big .foot{ display:none; }
+.big .then{ font-size:clamp(17px,1.4vw,26px); }
 .big .feed{ display:none; }
 .big #draws{ flex:1; display:flex; min-height:0; }
 .big .draw,.big .last{ flex:1; display:flex; flex-direction:column; padding:18px 0 10px; border:0; min-height:0; }
@@ -199,6 +212,10 @@ dialog .row{ margin-top:20px; } dialog .row > button{ flex:1 1 auto; }
 .big .exit{ display:block; }
 
 @media (max-width:640px){
+  .lanes{ grid-template-columns:minmax(0,1fr); }
+  .lane .duel{ grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+  .lane .side b{ font-size:24px; } .lane .side.long b{ font-size:19px; }
+  .lane .side,.idle{ min-height:104px; }
   .poster{ grid-template-columns:minmax(0,1fr); text-align:center; }
   .poster img{ max-width:290px; }
   .playing .poster img{ width:42px; }

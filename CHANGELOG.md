@@ -1,5 +1,9 @@
 # Changelog
 
+## pimtc-v17.3.1: One Point Slam on two courts
+- The Main Draw is on Lapangan 1 and the Redemption Draw on Lapangan 2. The page shows the match on each court at the same time, and the organiser can press either winner.
+- The big screen shows the two brackets in turn. The time per point now counts both courts.
+
 ## pimtc-v17.3.0: One Point Slam bracket and live results
 - New page `slam/` for One Point Slam, Second Chance Edition (1 January 2027): 4 to 20 players, a random draw, the Main Draw, the Redemption Draw and the Grand Final, in Indonesian or English.
 - The organiser presses the winner's name after each point. The page moves both players to the right match, and any result can be undone or changed. Results stay on the organiser's device and keep working without internet.
