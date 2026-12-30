@@ -2,7 +2,7 @@
    Figtree by The Figtree Project Authors, SIL Open Font License 1.1. */
 @font-face{ font-family:Figtree; font-weight:300 900; font-display:swap; src:url(figtree.woff2) format("woff2"); }
 :root{
-  color-scheme:light;
+  color-scheme:only light;
   --ink:#02082E; --blue:#0A48FF; --deep:#0635C4; --pale:#E9EFFF; --rule:#CBD3E8; --soft:#4B557A;
   --ball:#D9E44A; --night:#0A1F3D; --gold:#8A5F0A;
   --edge:clamp(16px,4vw,56px);
@@ -158,7 +158,7 @@ button.slot:focus-visible{ outline-offset:-4px; }
 
 .toast{ position:fixed; left:50%; bottom:max(18px,env(safe-area-inset-bottom)); z-index:9; display:flex; align-items:center; gap:14px; width:max-content; max-width:calc(100vw - 24px); padding:8px 10px 8px 22px; min-height:60px; border-radius:16px; background:var(--ink); color:#fff; font-weight:600; transform:translateX(-50%); }
 .toast button{ flex:none; min-height:46px; padding:0 20px; border:0; border-radius:12px; background:var(--ball); color:var(--ink); font-weight:800; }
-dialog{ width:min(460px,calc(100vw - 32px)); padding:26px; border:0; border-radius:20px; color:var(--ink); }
+dialog{ width:min(460px,calc(100vw - 32px)); padding:26px; border:0; border-radius:20px; background:#fff; color:var(--ink); }
 dialog::backdrop{ background:rgba(2,8,46,.6); }
 dialog h2{ font-size:27px; } dialog p{ margin-top:10px; } dialog input,dialog textarea{ margin-top:16px; }
 dialog .row{ margin-top:20px; } dialog .row > button{ flex:1 1 auto; }
