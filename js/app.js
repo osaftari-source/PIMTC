@@ -17,7 +17,7 @@ const CONFIG = {
   LIVE_BACKGROUND_REFRESH_MS: 30 * 1000,
   DATA_FALLBACK_DELAY_MS: 1600,
   SEASON: "2026",
-  VERSION: "pimtc-v17.2.3",
+  VERSION: "pimtc-v17.3.0",
   SNAPSHOT_URL: "data/latest-data.json"
 };
 
@@ -335,6 +335,7 @@ function pairName(name) {
    A name that ends in "/" is a folder with its own page, not a page of this app. */
 const PAGE_GROUPS = [
   ["For members", [
+    ["slam/", "One Point Slam", "The bracket and live results, 1 January 2027"],
     ["schedule", "Schedule", "Tournaments, friendlies and training"],
     ["rankings", "Rankings", "Every player, every record"],
     ["results", "Results", "Finals, semifinals and rounds"]
@@ -504,7 +505,7 @@ function eventRow(e) {
     <time datetime="${esc(e.date)}${time ? `T${time}` : ""}"><b${monthOnly ? ' class="month"' : ""}>${monthOnly ? say(d, { month: "short" }) : d.getDate()}</b><span>${small}</span></time>
     <div><span class="kind">${EVENT_NAMES[kind]}</span><span class="where">${outside ? "away" : "at our court"}</span><h3>${esc(e.title)}</h3><p class="when">${when}</p>
     <p>${e.note ? `${esc(String(e.note).replace(/\.$/, ""))}. ` : ""}${esc(place)}</p>
-    ${monthOnly ? "" : `<a href="${esc(calendar)}" target="_blank" rel="noopener">Add to calendar</a>`}</div></li>`;
+    ${/^[a-z0-9-]+\/$/.test(e.link || "") ? `<a href="${esc(e.link)}">${esc(e.linkText || "Open its page")}</a><br>` : ""}${monthOnly ? "" : `<a href="${esc(calendar)}" target="_blank" rel="noopener">Add to calendar</a>`}</div></li>`;
 }
 
 function eventsBlock(events, limit = Infinity) {

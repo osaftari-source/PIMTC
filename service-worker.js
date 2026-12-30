@@ -1,4 +1,4 @@
-const CACHE_NAME = "pimtc-v17-2-3";
+const CACHE_NAME = "pimtc-v17-3-0";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,11 +6,19 @@ const APP_SHELL = [
   "./robots.txt",
   "./sitemap.xml",
   "./css/style.css",
-  "./css/style.css?v=17.2.3",
+  "./css/style.css?v=17.3.0",
   "./js/app.js",
-  "./js/app.js?v=17.2.3",
-  "./js/ball.js?v=17.2.3",
-  "./js/scenes.js?v=17.2.3",
+  "./js/app.js?v=17.3.0",
+  "./js/ball.js?v=17.3.0",
+  "./js/scenes.js?v=17.3.0",
+  "./slam/",
+  "./slam/slam.css?v=17.3.0",
+  "./slam/config.js?v=17.3.0",
+  "./slam/engine.js?v=17.3.0",
+  "./slam/slam.js?v=17.3.0",
+  "./slam/figtree.woff2",
+  "./slam/one.webp",
+  "./slam/gold.webp",
   "./data/home.json",
   "./data/men.json",
   "./data/women.json",
@@ -59,6 +67,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+  // Live bracket results must always be the newest ones. The page keeps its own last copy.
+  if (url.hostname.endsWith(".workers.dev")) return;
   const isApi = url.hostname.includes("script.google.com");
   const isMedia = url.pathname.includes("/media/") || /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(url.pathname);
 

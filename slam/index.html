@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Point Slam | PIM Tennis Club</title>
+<meta name="description" content="Bagan dan hasil langsung One Point Slam, Second Chance Edition. Jumat, 1 Januari 2027, 20.00 WIB di PIM Tennis Arena.">
+<link rel="canonical" href="https://osaftari-source.github.io/PIMTC/slam/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="One Point Slam, Second Chance Edition">
+<meta property="og:description" content="Kalah sekali? Masih bisa juara. Ikuti bagan dan hasilnya langsung di sini.">
+<meta property="og:url" content="https://osaftari-source.github.io/PIMTC/slam/">
+<meta property="og:image" content="https://osaftari-source.github.io/PIMTC/slam/share.jpg">
+<meta name="theme-color" content="#0A1F3D">
+<link rel="icon" href="../icons/favicon-48.png">
+<link rel="stylesheet" href="slam.css?v=17.3.0">
+</head>
+<body>
+<header class="bar">
+  <a class="club" href="../"><img src="../icons/logo.png" alt="" width="40" height="40"><span id="back"></span></a>
+  <div class="bar-right">
+    <button type="button" id="lang"></button>
+    <button type="button" id="staff"></button>
+  </div>
+</header>
+
+<main>
+  <section id="poster" class="poster">
+    <div>
+      <h1>One Point Slam</h1>
+      <p class="edition">Second Chance Edition</p>
+      <p class="tag" id="tag"></p>
+      <p class="when" id="when"></p>
+    </div>
+    <img id="art" src="one.webp" alt="" width="680" height="645">
+  </section>
+
+  <p id="status" class="status" role="status" hidden></p>
+
+  <section id="setup" class="wrap setup" hidden>
+    <div class="setup-in">
+      <h2 id="setupTitle"></h2>
+      <p id="setupHelp"></p>
+      <form id="addForm">
+        <label for="names" id="namesLabel"></label>
+        <textarea id="names" rows="5" autocomplete="off" spellcheck="false"></textarea>
+        <div class="row">
+          <button type="submit" id="addBtn" class="line"></button>
+          <button type="button" id="sampleBtn" class="text"></button>
+        </div>
+      </form>
+      <p id="addNote" class="note" role="status"></p>
+    </div>
+    <div>
+      <div id="roster"></div>
+      <button type="button" id="drawBtn" class="main"></button>
+      <p id="drawNote" class="note"></p>
+    </div>
+  </section>
+
+  <section id="board" class="board" aria-live="polite" hidden></section>
+  <section id="tools" class="tools wrap" hidden></section>
+  <section id="feed" class="feed wrap" hidden></section>
+  <section id="draws" hidden></section>
+  <section id="people" class="wrap people" hidden></section>
+  <section id="info" class="info"></section>
+</main>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<dialog id="ask"></dialog>
+
+<script src="config.js?v=17.3.0"></script>
+<script src="engine.js?v=17.3.0"></script>
+<script src="slam.js?v=17.3.0"></script>
+</body>
+</html>

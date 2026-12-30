@@ -16,6 +16,8 @@ js/ball.js            the 3D tennis ball
 manifest.json         installability config
 service-worker.js     offline caching
 icons/                app icons
+slam/                 One Point Slam: bracket and live results
+live-results/         Cloudflare Worker that stores the One Point Slam results
 data/*.json            seed/fallback content (also used offline)
 apps-script/Code.gs    Google Apps Script backend template
 ```
