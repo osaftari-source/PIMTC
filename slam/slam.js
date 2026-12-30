@@ -121,7 +121,7 @@
   /* --------- Small pieces --------- */
   const name = (p) => esc(doc.names[p]);
   const onCourt = (g) => Slam.courts(doc).map((key) => g.all.find((m) => m.key === key));
-  const COURT = { M: "Lapangan 1", R: "Lapangan 2" };
+  const COURT = { M: "Lapangan 1", R: "Lapangan 2", F: "Lapangan 1" };
   const DRAW = { M: "Main Draw", R: "Redemption Draw", F: "Grand Final" };
   function roundName(m, i) {
     if (m.draw === "F") return m.name === "first" ? L("Poin pertama", "First point") : L("Poin penentu", "Deciding point");
@@ -224,7 +224,7 @@
     $("info").innerHTML = `<div><h2>${L("Aturan main", "How it works")}</h2>${[
       L("Setiap pertandingan hanya satu poin. Semua pemain mulai di Main Draw, di Lapangan 1.", "Every match is a single point. Everyone starts in the Main Draw, on Lapangan 1."),
       L("Kalah sekali, pemain pindah ke Redemption Draw, di Lapangan 2. Kalah dua kali, pemain gugur.", "Lose once and you move to the Redemption Draw, on Lapangan 2. Lose twice and you are out."),
-      L("Pemenang kedua draw bertemu di Grand Final. Pemenang Main Draw cukup menang satu poin. Pemenang Redemption Draw harus menang dua poin berturut-turut.", "The winners of the two draws meet in the Grand Final. The Main Draw winner needs one point. The Redemption Draw winner needs two in a row.")
+      L("Pemenang kedua draw bertemu di Grand Final, di Lapangan 1. Pemenang Main Draw cukup menang satu poin. Pemenang Redemption Draw harus menang dua poin berturut-turut.", "The winners of the two draws meet in the Grand Final, on Lapangan 1. The Main Draw winner needs one point. The Redemption Draw winner needs two in a row.")
     ].map((t) => `<p>${t}</p>`).join("")}</div>
     <div><h2>${L("Rundown acara", "Running order")}</h2><ol>${[
       ["20.00", "Kumpul & pemanasan", "Gather and warm up"], ["20.10", "Undian & aturan main", "The draw and the rules"], ["20.15", "Main Draw & Redemption Draw", "Main Draw and Redemption Draw"],
@@ -284,7 +284,7 @@
         ${then ? `<p class="then">${L("Berikutnya", "Next")}: <b>${name(then.pair[0])}</b> vs <b>${name(then.pair[1])}</b></p>` : ""}</div>`;
     };
     el.classList.toggle("two", !final);
-    if (final) el.innerHTML = `<p class="head"><span>Grand Final, ${roundOf(g, now[0])}</span><span>${point}</span></p>${duel(now[0])}
+    if (final) el.innerHTML = `<p class="head"><span>${COURT.F}, Grand Final, ${roundOf(g, now[0])}</span><span>${point}</span></p>${duel(now[0])}
       <p class="foot">${staff ? L("Tekan nama pemenang.", "Press the winner's name.") : now[0].name === "second" ? L("Siapa menang poin ini, juara.", "Whoever wins this point is the champion.") : ""}</p>`;
     else el.innerHTML = `<div class="lanes">${lane("M")}${lane("R")}</div><p class="foot">${point}. ${staff ? L("Tekan nama pemenang di setiap lapangan.", "Press the winner's name on each court.") : L("Kalah di Lapangan 1, pindah ke Lapangan 2. Kalah di Lapangan 2, gugur.", "Lose on Lapangan 1 and you move to Lapangan 2. Lose on Lapangan 2 and you are out.")}</p>`;
   }
@@ -358,7 +358,7 @@
     box.className = deal ? "deal" : "";
     box.innerHTML = `<div class="draw m${now === "M" ? " now" : ""}" id="main"><h2 class="wrap">Main Draw, Lapangan 1</h2><p class="wrap">${L("Belum pernah kalah. Sekali kalah, pindah ke Redemption Draw.", "Nobody here has lost yet. One loss sends a player to the Redemption Draw.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Main Draw">${tree(g, g.main)}</div></div>
       <div class="draw r${now === "R" ? " now" : ""}" id="redemption"><h2 class="wrap">Redemption Draw, Lapangan 2</h2><p class="wrap">${L("Kesempatan kedua. Sekali kalah lagi, gugur.", "The second chance. One more loss and a player is out.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Redemption Draw">${tree(g, g.lower)}</div></div>
-      <div class="last${now === "F" ? " now" : ""}" id="final"><h2 class="wrap">Grand Final</h2><p class="wrap">${L("Pemenang Main Draw butuh satu poin. Pemenang Redemption Draw butuh dua poin berturut-turut.", "The Main Draw winner needs one point. The Redemption Draw winner needs two in a row.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Grand Final">${finals(g)}</div></div>`;
+      <div class="last${now === "F" ? " now" : ""}" id="final"><h2 class="wrap">Grand Final, Lapangan 1</h2><p class="wrap">${L("Pemenang Main Draw butuh satu poin. Pemenang Redemption Draw butuh dua poin berturut-turut.", "The Main Draw winner needs one point. The Redemption Draw winner needs two in a row.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Grand Final">${finals(g)}</div></div>`;
     deal = false;
     if (big) fit();
     else box.querySelectorAll(".scroll").forEach((s, i) => { s.scrollLeft = was[i] || 0; });
