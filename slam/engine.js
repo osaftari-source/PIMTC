@@ -90,7 +90,13 @@ const Slam = (() => {
       final.push([second]);
       champion = second.w;
     }
-    const open = champion === undefined ? all.filter((m) => m.ready && m.w === undefined) : [];
+    /* Playing order. Within a Main Draw round, first the matches whose loser already has
+       an opponent waiting in Redemption, so that the second court is not left waiting. */
+    const unlocks = (m) => m.draw === "M" && all.some((x) => x.slots.some((s, i) =>
+      s.lost && s.src === m && x.slots[1 - i].id !== undefined));
+    const open = champion !== undefined ? [] : all.filter((m) => m.ready && m.w === undefined)
+      .map((m, i) => ({ m, i, late: m.draw === "M" ? m.round * 2 - unlocks(m) : 0 }))
+      .sort((a, b) => a.late - b.late || a.i - b.i).map((x) => x.m);
     return {
       all, main, lower, final, losses, champion, open,
       runnerUp: champion === undefined ? undefined : first.pair.find((p) => p !== champion),
@@ -143,6 +149,35 @@ const Slam = (() => {
     return same && before.champion === undefined ? next : null;
   }
 
-  return { MIN, MAX, PLAN, build, shuffle, record, clean, addLate };
+  /* The matches on court now: one per draw, as the two draws are played side by side.
+     A match stays on its court until it has a winner, whatever happens on the other one,
+     so this follows the points in the order they were played. */
+  let lastDoc, lastCourts;
+  function courts(doc) {
+    if (doc === lastDoc) return lastCourts;
+    const on = {};
+    let g;
+    for (let i = 0; i <= doc.log.length; i++) {
+      g = build({ ...doc, log: doc.log.slice(0, i) });
+      for (const d of ["M", "R", "F"]) {
+        if (!g.open.some((m) => m.key === on[d])) on[d] = g.open.find((m) => m.draw === d)?.key;
+      }
+    }
+    lastDoc = doc;
+    lastCourts = ["M", "R", "F"].map((d) => on[d]).filter(Boolean);
+    return lastCourts;
+  }
+
+  /* Turns needed before the Grand Final when both courts play at the same time. */
+  function turns(n) {
+    let doc = { names: Array(n).fill(""), order: shuffle(n), log: [] };
+    for (let t = 0; ; t++) {
+      const g = build(doc), now = courts(doc).map((key) => g.open.find((m) => m.key === key));
+      if (now[0].draw === "F") return t;
+      doc = { ...doc, log: [...doc.log, ...now.map((m) => ({ k: m.key, w: m.pair[0] }))] };
+    }
+  }
+
+  return { MIN, MAX, PLAN, courts, turns, build, shuffle, record, clean, addLate };
 })();
 if (typeof module !== "undefined") module.exports = Slam;

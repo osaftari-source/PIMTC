@@ -18,6 +18,7 @@
   let lang = saved.lang === "en" ? "en" : "id";
   let canSave = true;
   let big = location.hash === "#layar";
+  let turn = 0;                          // which draw the big screen shows
   let deal = false;                      // play the draw animation once
   const L = (id, en) => (lang === "en" ? en : id);
 
@@ -119,6 +120,8 @@
 
   /* --------- Small pieces --------- */
   const name = (p) => esc(doc.names[p]);
+  const onCourt = (g) => Slam.courts(doc).map((key) => g.all.find((m) => m.key === key));
+  const COURT = { M: "Lapangan 1", R: "Lapangan 2" };
   const DRAW = { M: "Main Draw", R: "Redemption Draw", F: "Grand Final" };
   function roundName(m, i) {
     if (m.draw === "F") return m.name === "first" ? L("Poin pertama", "First point") : L("Poin penentu", "Deciding point");
@@ -219,8 +222,8 @@
     $("tag").textContent = L("Kalah sekali? Masih bisa juara.", "Lost once? You can still win it.");
     $("when").innerHTML = L("Jumat, 1 Januari 2027, 20.00 WIB<br>PIM Tennis Arena", "Friday, 1 January 2027, 20:00 WIB<br>PIM Tennis Arena");
     $("info").innerHTML = `<div><h2>${L("Aturan main", "How it works")}</h2>${[
-      L("Setiap pertandingan hanya satu poin. Semua pemain mulai di Main Draw.", "Every match is a single point. Everyone starts in the Main Draw."),
-      L("Kalah sekali, pemain pindah ke Redemption Draw. Kalah dua kali, pemain gugur.", "Lose once and you move to the Redemption Draw. Lose twice and you are out."),
+      L("Setiap pertandingan hanya satu poin. Semua pemain mulai di Main Draw, di Lapangan 1.", "Every match is a single point. Everyone starts in the Main Draw, on Lapangan 1."),
+      L("Kalah sekali, pemain pindah ke Redemption Draw, di Lapangan 2. Kalah dua kali, pemain gugur.", "Lose once and you move to the Redemption Draw, on Lapangan 2. Lose twice and you are out."),
       L("Pemenang kedua draw bertemu di Grand Final. Pemenang Main Draw cukup menang satu poin. Pemenang Redemption Draw harus menang dua poin berturut-turut.", "The winners of the two draws meet in the Grand Final. The Main Draw winner needs one point. The Redemption Draw winner needs two in a row.")
     ].map((t) => `<p>${t}</p>`).join("")}</div>
     <div><h2>${L("Rundown acara", "Running order")}</h2><ol>${[
@@ -244,9 +247,10 @@
       : `<p class="none">${L("Belum ada pemain.", "No players yet.")}</p>`);
     $("drawBtn").textContent = L("Undi sekarang", "Make the draw");
     $("drawBtn").disabled = n < Slam.MIN;
-    const max = n * 2 - 1, sec = Math.round(POINT_MINUTES * 60 / max / 5) * 5;
-    $("drawNote").textContent = n < Slam.MIN ? L(`Perlu ${Slam.MIN} sampai ${Slam.MAX} pemain.`, `You need ${Slam.MIN} to ${Slam.MAX} players.`)
-      : L(`${max - 1} atau ${max} poin. Supaya selesai pukul 21.00, sekitar ${sec} detik per poin.`, `${max - 1} or ${max} points. To finish by 21:00, about ${sec} seconds each.`);
+    if (n < Slam.MIN) { $("drawNote").textContent = L(`Perlu ${Slam.MIN} sampai ${Slam.MAX} pemain.`, `You need ${Slam.MIN} to ${Slam.MAX} players.`); return; }
+    const sec = Math.floor(POINT_MINUTES * 60 / Slam.turns(n) / 5) * 5, min = Math.floor(sec / 60);
+    $("drawNote").textContent = L(`${n * 2 - 2} atau ${n * 2 - 1} poin di dua lapangan. Supaya Grand Final mulai pukul 21.00, sekitar ${min ? `${min} menit ` : ""}${sec % 60 ? `${sec % 60} detik ` : ""}per poin.`,
+      `${n * 2 - 2} or ${n * 2 - 1} points on two courts. To start the Grand Final at 21:00, about ${min ? `${min} min ` : ""}${sec % 60 ? `${sec % 60} sec ` : ""}per point.`);
   }
 
   function board(g) {
@@ -257,20 +261,32 @@
         <dl><div><dt>${L("Juara 2", "Runner-up")}</dt><dd>${name(g.runnerUp)}</dd></div><div><dt>${L("Juara 3", "Third")}</dt><dd>${name(g.third)}</dd></div></dl></div>`;
       return;
     }
-    const m = g.open[0], final = m.draw === "F";
-    const need = (i) => !final ? "" : m.name === "second" || i === 0 ? L("Butuh 1 poin", "Needs 1 point") : L("Butuh 2 poin berturut-turut", "Needs 2 points in a row");
-    const side = (p, i) => {
-      const tag = staff ? "button" : "div";
-      return `<${tag}${tag === "button" ? ` type="button" data-key="${m.key}" data-win="${p}"` : ""} class="side${Math.max(...m.pair.map((x) => doc.names[x].length)) > 11 ? " long" : ""}">${lives(g.losses[p])}<b>${name(p)}</b>${need(i) ? `<small>${need(i)}</small>` : ""}</${tag}>`;
-    };
-    const no = g.played + 1, all = m.name === "second" ? g.least + 1 : L(`${g.least} atau ${g.least + 1}`, `${g.least} or ${g.least + 1}`);
+    const now = onCourt(g), final = now[0].draw === "F";
+    const long = Math.max(...now.flatMap((m) => m.pair.map((p) => doc.names[p].length))) > 11 ? " long" : "";
+    const no = g.played + 1, all = g.final.length > 1 ? g.least + 1 : L(`${g.least} atau ${g.least + 1}`, `${g.least} or ${g.least + 1}`);
     const point = L(`Poin ke-${no} dari ${all}`, `Point ${no} of ${all}`);
-    el.innerHTML = `<p class="head"><span>${DRAW[m.draw]}, ${roundOf(g, m)}</span><span>${point}</span></p>
-      <div class="duel">${side(m.pair[0], 0)}<span class="vs">vs</span>${side(m.pair[1], 1)}</div>
-      <p class="foot">${big && g.open[1] ? `${L("Berikutnya", "Next")}: <b>${g.open.slice(1, 3).map((x) => `${name(x.pair[0])} vs ${name(x.pair[1])}`).join(", ")}</b>`
-        : staff && !big ? L("Tekan nama pemenang.", "Press the winner's name.")
-        : final ? (m.name === "second" ? L("Siapa menang poin ini, juara.", "Whoever wins this point is the champion.") : "")
-        : m.draw === "M" ? L("Yang kalah pindah ke Redemption Draw.", "The loser moves to the Redemption Draw.") : L("Yang kalah gugur.", "The loser is out.")}</p>`;
+    const duel = (m) => {
+      const need = (i) => !final ? "" : m.name === "second" || i === 0 ? L("Butuh 1 poin", "Needs 1 point") : L("Butuh 2 poin berturut-turut", "Needs 2 points in a row");
+      const side = (p, i) => {
+        const tag = staff ? "button" : "div";
+        return `<${tag}${tag === "button" ? ` type="button" data-key="${m.key}" data-win="${p}"` : ""} class="side${long}">${lives(g.losses[p])}<b>${name(p)}</b>${need(i) ? `<small>${need(i)}</small>` : ""}</${tag}>`;
+      };
+      return `<div class="duel">${side(m.pair[0], 0)}<span class="vs">vs</span>${side(m.pair[1], 1)}</div>`;
+    };
+    const next = g.open.filter((m) => !now.includes(m));
+    const coming = (d) => next.find((m) => m.draw === d);
+    const lane = (d) => {
+      const m = now.find((x) => x.draw === d), then = coming(d);
+      const over = (d === "M" ? g.main : g.lower).at(-1)[0].w !== undefined;
+      return `<div class="lane"><p class="head"><span>${COURT[d]}</span><span>${DRAW[d]}${m ? `, ${roundOf(g, m)}` : ""}</span></p>${m ? duel(m)
+        : `<div class="idle">${over ? L(`${DRAW[d]} selesai. Pemenang: ${name((d === "M" ? g.main : g.lower).at(-1)[0].w)}`, `${DRAW[d]} is finished. Winner: ${name((d === "M" ? g.main : g.lower).at(-1)[0].w)}`)
+          : L(`Menunggu hasil di ${COURT[d === "M" ? "R" : "M"]}`, `Waiting for ${COURT[d === "M" ? "R" : "M"]}`)}</div>`}
+        ${then ? `<p class="then">${L("Berikutnya", "Next")}: <b>${name(then.pair[0])}</b> vs <b>${name(then.pair[1])}</b></p>` : ""}</div>`;
+    };
+    el.classList.toggle("two", !final);
+    if (final) el.innerHTML = `<p class="head"><span>Grand Final, ${roundOf(g, now[0])}</span><span>${point}</span></p>${duel(now[0])}
+      <p class="foot">${staff ? L("Tekan nama pemenang.", "Press the winner's name.") : now[0].name === "second" ? L("Siapa menang poin ini, juara.", "Whoever wins this point is the champion.") : ""}</p>`;
+    else el.innerHTML = `<div class="lanes">${lane("M")}${lane("R")}</div><p class="foot">${point}. ${staff ? L("Tekan nama pemenang di setiap lapangan.", "Press the winner's name on each court.") : L("Kalah di Lapangan 1, pindah ke Lapangan 2. Kalah di Lapangan 2, gugur.", "Lose on Lapangan 1 and you move to Lapangan 2. Lose on Lapangan 2 and you are out.")}</p>`;
   }
 
   function tools(g) {
@@ -284,10 +300,10 @@
   }
 
   function feed(g) {
-    const next = g.open.slice(1, 5), by = new Map(g.all.map((m) => [m.key, m]));
+    const now = onCourt(g), next = g.open.filter((m) => !now.includes(m)).slice(0, 5), by = new Map(g.all.map((m) => [m.key, m]));
     const last = doc.log.slice(-4).reverse().map((e) => by.get(e.k)).filter(Boolean);
     $("feed").innerHTML = `${g.champion === undefined ? `<div><h2>${L("Berikutnya", "Up next")}</h2>${next.length
-      ? `<ol>${next.map((m) => `<li><span>${m.no}</span><div><b>${name(m.pair[0])}</b> vs <b>${name(m.pair[1])}</b><small>${DRAW[m.draw]}, ${roundOf(g, m)}</small></div></li>`).join("")}</ol>`
+      ? `<ol>${next.map((m) => `<li><span>${m.no}</span><div><b>${name(m.pair[0])}</b> vs <b>${name(m.pair[1])}</b><small>${COURT[m.draw]}, ${DRAW[m.draw]}, ${roundOf(g, m)}</small></div></li>`).join("")}</ol>`
       : `<p class="none">${L("Menunggu poin ini selesai.", "Waiting for this point.")}</p>`}</div>` : ""}
       <div><h2>${L("Hasil terakhir", "Latest results")}</h2>${last.length
       ? `<ol>${last.map((m) => `<li><span>${m.no}</span><div><b>${name(m.w)}</b> ${L("menang atas", "beat")} ${name(m.l)}<small>${DRAW[m.draw]}, ${roundOf(g, m)}</small></div></li>`).join("")}</ol>`
@@ -314,7 +330,7 @@
     const cards = [...place].sort((a, b) => a[1].x - b[1].x || a[1].y - b[1].y).map(([m, p]) => {
       const to = goes.get(m);
       const note = m.draw === "M" ? (to ? L(`Kalah ke ${to.no}`, `Loser to ${to.no}`) : "") : m.draw === "R" ? L("Kalah gugur", "Loser is out") : "";
-      return `<div class="game${m === g.open[0] ? " next" : ""}" id="m-${m.no}" style="--i:${i++};left:${p.x}px;top:${size.top + p.y}px;width:${size.w}px">
+      return `<div class="game${onCourt(g).includes(m) ? " next" : ""}" id="m-${m.no}" style="--i:${i++};left:${p.x}px;top:${size.top + p.y}px;width:${size.w}px">
         ${size.cap ? `<div class="cap"><b>${m.no}</b><span>${note}</span></div>` : ""}<div class="pair">${m.slots.map((s, k) => slot(g, m, s, size.slot, m.pair[k])).join("")}</div></div>`;
     });
     const lines = [...place].flatMap(([, p]) => p.kids.map((k) => {
@@ -338,10 +354,10 @@
 
   function trees(g) {
     const box = $("draws"), was = [...box.querySelectorAll(".scroll")].map((s) => s.scrollLeft);
-    const now = g.open[0]?.draw || "F";
+    const live = onCourt(g).map((m) => m.draw), now = !live.length ? "F" : live[turn % live.length];
     box.className = deal ? "deal" : "";
-    box.innerHTML = `<div class="draw m${now === "M" ? " now" : ""}" id="main"><h2 class="wrap">Main Draw</h2><p class="wrap">${L("Belum pernah kalah. Sekali kalah, pindah ke Redemption Draw.", "Nobody here has lost yet. One loss sends a player to the Redemption Draw.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Main Draw">${tree(g, g.main)}</div></div>
-      <div class="draw r${now === "R" ? " now" : ""}" id="redemption"><h2 class="wrap">Redemption Draw</h2><p class="wrap">${L("Kesempatan kedua. Sekali kalah lagi, gugur.", "The second chance. One more loss and a player is out.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Redemption Draw">${tree(g, g.lower)}</div></div>
+    box.innerHTML = `<div class="draw m${now === "M" ? " now" : ""}" id="main"><h2 class="wrap">Main Draw, Lapangan 1</h2><p class="wrap">${L("Belum pernah kalah. Sekali kalah, pindah ke Redemption Draw.", "Nobody here has lost yet. One loss sends a player to the Redemption Draw.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Main Draw">${tree(g, g.main)}</div></div>
+      <div class="draw r${now === "R" ? " now" : ""}" id="redemption"><h2 class="wrap">Redemption Draw, Lapangan 2</h2><p class="wrap">${L("Kesempatan kedua. Sekali kalah lagi, gugur.", "The second chance. One more loss and a player is out.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Redemption Draw">${tree(g, g.lower)}</div></div>
       <div class="last${now === "F" ? " now" : ""}" id="final"><h2 class="wrap">Grand Final</h2><p class="wrap">${L("Pemenang Main Draw butuh satu poin. Pemenang Redemption Draw butuh dua poin berturut-turut.", "The Main Draw winner needs one point. The Redemption Draw winner needs two in a row.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Grand Final">${finals(g)}</div></div>`;
     deal = false;
     if (big) fit();
@@ -351,8 +367,11 @@
   function finals(g) {
     const w = 240, gap = 24, width = g.final.length * (w + gap) - gap;
     return `<div class="tree" style="width:${width}px;height:148px" data-w="${width}" data-h="148">${g.final.map(([m], i) => `<h3 style="left:${i * (w + gap)}px">${roundName(m)}</h3>
-      <div class="game${m === g.open[0] ? " next" : ""}" id="m-${m.no}" style="--i:${i};left:${i * (w + gap)}px;top:34px;width:${w}px"><div class="pair">${m.slots.map((s, k) => slot(g, m, s, 44, m.pair[k])).join("")}</div></div>`).join("")}</div>`;
+      <div class="game${onCourt(g).includes(m) ? " next" : ""}" id="m-${m.no}" style="--i:${i};left:${i * (w + gap)}px;top:34px;width:${w}px"><div class="pair">${m.slots.map((s, k) => slot(g, m, s, 44, m.pair[k])).join("")}</div></div>`).join("")}</div>`;
   }
+
+  /* Big screen: both draws are in play, so show them in turn. */
+  setInterval(() => { if (big && doc.order.length) { turn++; trees(Slam.build(doc)); } }, 12000);
 
   /* Big screen: scale the draw in play to the space that is left. */
   function fit() {
@@ -408,7 +427,7 @@
     if (g.champion !== undefined) out.push("", `🏆 ${L("Juara", "Champion")}: *${n(g.champion)}*`, `${L("Juara 2", "Runner-up")}: ${n(g.runnerUp)}`, `${L("Juara 3", "Third")}: ${n(g.third)}`);
     else {
       out.push("", `*${doc.log.length ? L("Sekarang main", "Now playing") : L("Pertandingan pertama", "First matches")}*`);
-      g.open.slice(0, doc.log.length ? 4 : 10).forEach((m) => out.push(`${m.no}: ${n(m.pair[0])} vs ${n(m.pair[1])}`));
+      (doc.log.length ? onCourt(g) : g.open).forEach((m) => out.push(`${doc.log.length && COURT[m.draw] ? `${COURT[m.draw]}, ` : ""}${m.no}: ${n(m.pair[0])} vs ${n(m.pair[1])}`));
       if (!doc.log.length) {
         const byes = doc.order.filter((p) => !g.main[0].some((m) => m.pair.includes(p)));
         if (byes.length) out.push("", `*Bye*: ${byes.map(n).join(", ")}`);
