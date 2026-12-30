@@ -1,5 +1,12 @@
 # Changelog
 
+## pimtc-v17.3.0: One Point Slam bracket and live results
+- New page `slam/` for One Point Slam, Second Chance Edition (1 January 2027): 4 to 20 players, a random draw, the Main Draw, the Redemption Draw and the Grand Final, in Indonesian or English.
+- The organiser presses the winner's name after each point. The page moves both players to the right match, and any result can be undone or changed. Results stay on the organiser's device and keep working without internet.
+- Guests see the results live on their own phones, a few seconds after each point. Only someone with the organiser code can change them. The results are stored by `live-results/worker.js` on Cloudflare.
+- "Layar besar" (or `slam/#layar`) shows the match, the next ones and the bracket on a TV or projector.
+- Links to it in the menu, the page links and the event on Home and Schedule. Events in `data/events.json` can have a `link` to a page of the site and a `linkText`.
+
 ## pimtc-v17.2.3: Calmer scrolling on computers
 - On Home, one trackpad flick or turn of the mouse wheel moves one scene at a steady pace, however hard it is. Before, one flick could pass three scenes.
 - Lists taller than the screen still scroll freely. The keyboard and the scrollbar work as before.
