@@ -6,7 +6,8 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const KEY = "pimtc_slam_2027";
   const EMPTY = { names: [], order: [], log: [] };
-  const POINT_MINUTES = 45;              // 20.15 to 21.00 on the running order
+  const POINT_MINUTES = 2;               // one point, with walking on and off
+  const FINAL_AT = 21 * 60, PLANNED = 20 * 60 + 15; // Grand Final and first match on the running order
 
   /* --------- What is kept on this device --------- */
   const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
@@ -264,9 +265,10 @@
     $("drawBtn").textContent = L("Undi sekarang", "Make the draw");
     $("drawBtn").disabled = n < Slam.MIN;
     if (n < Slam.MIN) { $("drawNote").textContent = L(`Perlu ${Slam.MIN} sampai ${Slam.MAX} pemain.`, `You need ${Slam.MIN} to ${Slam.MAX} players.`); return; }
-    const sec = Math.floor(POINT_MINUTES * 60 / Slam.turns(n) / 5) * 5, min = Math.floor(sec / 60);
-    $("drawNote").textContent = L(`${n * 2 - 2} atau ${n * 2 - 1} poin di dua lapangan. Supaya Grand Final mulai pukul 21.00, sekitar ${min ? `${min} menit ` : ""}${sec % 60 ? `${sec % 60} detik ` : ""}per poin.`,
-      `${n * 2 - 2} or ${n * 2 - 1} points on two courts. To start the Grand Final at 21:00, about ${min ? `${min} min ` : ""}${sec % 60 ? `${sec % 60} sec ` : ""}per point.`);
+    const latest = Math.floor((FINAL_AT - Slam.turns(n) * POINT_MINUTES) / 5) * 5;
+    const at = (dot) => `${Math.floor(latest / 60)}${dot}${String(latest % 60).padStart(2, "0")}`;
+    $("drawNote").innerHTML = `<b>${L(`Pertandingan pertama paling lambat pukul ${at(".")}`, `Start the first match by ${at(":")}`)}</b> ${L("supaya Grand Final bisa mulai pukul 21.00.", "so the Grand Final can start at 21:00.")}${latest < PLANNED ? ` ${L("Ini lebih awal dari rundown (20.15).", "That is earlier than the running order (20:15).")}` : ""}
+      ${L(`Perkiraan untuk ${n} pemain di dua lapangan, ${POINT_MINUTES} menit per poin.`, `Estimate for ${n} players on two courts, ${POINT_MINUTES} minutes per point.`)}`;
   }
 
   function board(g) {
