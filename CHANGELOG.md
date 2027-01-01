@@ -1,5 +1,8 @@
 # Changelog
 
+## pimtc-v17.5.1: latest start time for One Point Slam
+- Under the draw button, the organiser sees the latest time for the first match so that the Grand Final can start at 21.00 (before: the time per point). It assumes 2 minutes per point.
+
 ## pimtc-v17.5.0: what guests see before the One Point Slam draw
 - A notice says that live results start after the draw at 20.00, and the players registered so far are listed below it. Both update by themselves. The big screen shows the same.
 - "Live results" only appears once there is a draw.
