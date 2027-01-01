@@ -49,7 +49,7 @@
   async function call(body) {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 9000);
     try {
-      const res = await fetch(body ? url : `${url}?n=${Date.now()}`, body
+      const res = await fetch(body ? url : `${url}?v=32&n=${Date.now()}`, body
         ? { method: "POST", body: JSON.stringify(body), signal: stop.signal }
         : { cache: "no-store", signal: stop.signal });
       const data = await res.json();
@@ -73,7 +73,7 @@
     busy = true; clearTimeout(timer);
     try {
       if (staff && dirty && code && !asking) {
-        const at = edits, r = await call({ code, base, doc });
+        const at = edits, r = await call({ v: 32, code, base, doc });
         if (r.status === 403) trouble = "code";
         else if (r.status === 409) { trouble = "two"; clash(r); }
         else { trouble = ""; seen = Date.now(); base = r.rev; dirty = edits !== at; again ||= dirty; keep(); }
@@ -310,8 +310,11 @@
       : `<p class="none">${L("Belum ada poin dimainkan.", "No points played yet.")}</p>`}</div>`;
   }
 
-  /* One draw as a tree: a match sits halfway between the matches that feed it. */
-  function tree(g, groups) {
+  /* One draw as a tree: a match sits halfway between the matches that feed it.
+     half (0 or 1) draws only the upper or lower part, without the last round. skip leaves
+     out the first rounds. Both are for the big screen. */
+  function tree(g, all, { half, skip = 0 } = {}) {
+    const groups = all.slice(skip, half === undefined ? undefined : -1);
     const size = big ? { w: 230, cap: 0, h: 72, slot: 36, gap: 12, col: 34, top: 30 } : { w: 228, cap: 22, h: 114, slot: 44, gap: 16, col: 38, top: 34 };
     const place = new Map();
     let row = 0;
@@ -321,7 +324,7 @@
       kids.forEach(put);
       const y = kids.length ? kids.reduce((sum, k) => sum + place.get(k).y, 0) / kids.length : row++ * (size.h + size.gap);
       place.set(m, { x: column.get(m) * (size.w + size.col), y, kids });
-    })(groups.at(-1)[0]);
+    })(groups.at(-1)[half || 0]);
     const width = groups.length * (size.w + size.col) - size.col, height = size.top + row * (size.h + size.gap);
     const mid = size.cap + (size.h - size.cap) / 2;
     const goes = new Map();
@@ -337,7 +340,7 @@
       const a = place.get(k), x1 = a.x + size.w, x2 = p.x, y1 = size.top + a.y + mid, y2 = size.top + p.y + mid, c = x2 - size.col / 2;
       return `<path d="M${x1} ${y1}H${c}V${y2}H${x2}"/>`;
     }));
-    const heads = groups.map((r, c) => `<h3 style="left:${c * (size.w + size.col)}px">${roundName(r[0], c)}</h3>`);
+    const heads = groups.map((r, c) => `<h3 style="left:${c * (size.w + size.col)}px">${roundName(r[0], c + skip)}</h3>`);
     return `<div class="tree" style="width:${width}px;height:${height}px" data-w="${width}" data-h="${height}"><svg width="${width}" height="${height}" aria-hidden="true">${lines.join("")}</svg>${heads.join("")}${cards.join("")}</div>`;
   }
 
@@ -354,10 +357,11 @@
 
   function trees(g) {
     const box = $("draws"), was = [...box.querySelectorAll(".scroll")].map((s) => s.scrollLeft);
-    const live = onCourt(g).map((m) => m.draw), now = !live.length ? "F" : live[turn % live.length];
+    const views = big ? bigViews(g) : [], view = views[turn % views.length] || { draw: "F" }, now = view.draw;
+    const main = tree(g, g.main, now === "M" ? view : {}), redemption = tree(g, g.lower, now === "R" ? view : {});
     box.className = deal ? "deal" : "";
-    box.innerHTML = `<div class="draw m${now === "M" ? " now" : ""}" id="main"><h2 class="wrap">Main Draw, Lapangan 1</h2><p class="wrap">${L("Belum pernah kalah. Sekali kalah, pindah ke Redemption Draw.", "Nobody here has lost yet. One loss sends a player to the Redemption Draw.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Main Draw">${tree(g, g.main)}</div></div>
-      <div class="draw r${now === "R" ? " now" : ""}" id="redemption"><h2 class="wrap">Redemption Draw, Lapangan 2</h2><p class="wrap">${L("Kesempatan kedua. Sekali kalah lagi, gugur.", "The second chance. One more loss and a player is out.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Redemption Draw">${tree(g, g.lower)}</div></div>
+    box.innerHTML = `<div class="draw m${now === "M" ? " now" : ""}" id="main"><h2 class="wrap">Main Draw, Lapangan 1${view.half === undefined || now !== "M" ? "" : view.half ? L(", bagian bawah", ", lower half") : L(", bagian atas", ", upper half")}</h2><p class="wrap">${L("Belum pernah kalah. Sekali kalah, pindah ke Redemption Draw.", "Nobody here has lost yet. One loss sends a player to the Redemption Draw.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Main Draw">${main}</div></div>
+      <div class="draw r${now === "R" ? " now" : ""}" id="redemption"><h2 class="wrap">Redemption Draw, Lapangan 2</h2><p class="wrap">${L("Kesempatan kedua. Sekali kalah lagi, gugur.", "The second chance. One more loss and a player is out.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Redemption Draw">${redemption}</div></div>
       <div class="last${now === "F" ? " now" : ""}" id="final"><h2 class="wrap">Grand Final, Lapangan 1</h2><p class="wrap">${L("Pemenang Main Draw butuh satu poin. Pemenang Redemption Draw butuh dua poin berturut-turut.", "The Main Draw winner needs one point. The Redemption Draw winner needs two in a row.")}</p><div class="scroll" tabindex="0" role="group" aria-label="Grand Final">${finals(g)}</div></div>`;
     deal = false;
     if (big) fit();
@@ -370,7 +374,19 @@
       <div class="game${onCourt(g).includes(m) ? " next" : ""}" id="m-${m.no}" style="--i:${i};left:${i * (w + gap)}px;top:34px;width:${w}px"><div class="pair">${m.slots.map((s, k) => slot(g, m, s, 44, m.pair[k])).join("")}</div></div>`).join("")}</div>`;
   }
 
-  /* Big screen: both draws are in play, so show them in turn. */
+  /* What the big screen shows in turn: each draw in play, without the rounds that are
+     finished. A Main Draw that is still too tall to read is shown in two halves. */
+  function bigViews(g) {
+    return onCourt(g).flatMap(({ draw: d }) => {
+      if (d === "F") return [{ draw: d }];
+      const groups = d === "M" ? g.main : g.lower;
+      const skip = Math.min(groups.findIndex((r) => r.some((m) => m.w === undefined)), groups.length - 2);
+      return d === "M" && groups[skip].length > 8
+        ? [{ draw: d, skip, half: 0 }, { draw: d, skip, half: 1 }] : [{ draw: d, skip: Math.max(0, skip) }];
+    });
+  }
+
+  /* Both draws are in play, so the big screen changes between them. */
   setInterval(() => { if (big && doc.order.length) { turn++; trees(Slam.build(doc)); } }, 12000);
 
   /* Big screen: scale the draw in play to the space that is left. */
