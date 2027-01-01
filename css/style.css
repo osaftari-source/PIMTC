@@ -364,7 +364,7 @@ summary::-webkit-details-marker{ display:none; }
 .card h2{ font-size:clamp(24px,2.6vw,36px); line-height:1.12; }
 .card p{ margin-top:10px; color:#4A5B73; max-width:34em; }
 .card dl{ margin-top:14px; display:grid; gap:5px; }
-.card dl div{ display:grid; grid-template-columns:4.6em minmax(0,1fr); align-items:baseline; }
+.card dl div{ display:grid; grid-template-columns:5.6em minmax(0,1fr); align-items:baseline; }
 .card dt{ color:#4A5B73; font-size:16px; }
 .card dd{ margin:0; font-weight:600; }
 .card .plain{ display:inline-flex; align-items:center; min-height:48px; margin-top:8px; padding:0; color:var(--night); }

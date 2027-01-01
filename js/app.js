@@ -17,7 +17,7 @@ const CONFIG = {
   LIVE_BACKGROUND_REFRESH_MS: 30 * 1000,
   DATA_FALLBACK_DELAY_MS: 1600,
   SEASON: "2026",
-  VERSION: "pimtc-v17.6.0",
+  VERSION: "pimtc-v17.6.1",
   SNAPSHOT_URL: "data/latest-data.json"
 };
 
@@ -888,8 +888,9 @@ function heldHTML(list = []) {
   if (!list.length) return "";
   return `<div class="held">${list.map((t) => `<article class="card${t.photo ? "" : " no-photo"}">${t.photo ? photoImg(t.photo, t.photoText || t.title) : ""}
     <div class="text"><h2>${esc(t.title)}</h2>${t.about ? `<p>${esc(t.about)}</p>` : ""}
-      <dl>${[["When", t.when], ["Who", t.who], ["Winners", t.winners]].filter(([, value]) => value).map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
-      ${t.results ? `<a class="plain" href="#/results?tab=${encodeURIComponent(t.results)}">See the results</a>` : ""}</div></article>`).join("")}</div>`;
+      <dl>${[["When", t.when], ["Who", t.who], ["Winners", t.winners], ["Champion", t.champion], ["Runner-up", t.runnerUp]].filter(([, value]) => value).map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
+      ${t.results ? `<a class="plain" href="#/results?tab=${encodeURIComponent(t.results)}">See the results</a>` : ""}
+      ${/^[a-z0-9-]+\/$/.test(t.link || "") ? `<a class="plain" href="${esc(t.link)}">${esc(t.linkText || "Open its page")}</a>` : ""}</div></article>`).join("")}</div>`;
 }
 
 function tournamentsHTML({ tournaments: data, standings, club }) {

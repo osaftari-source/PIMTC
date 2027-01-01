@@ -1,5 +1,8 @@
 # Changelog
 
+## pimtc-v17.6.1: One Point Slam among the past tournaments
+- The Tournaments page lists One Point Slam first, with the champion, the runner-up and a link to the bracket. An entry in `data/club.json` can now have `champion`, `runnerUp`, `link` and `linkText`.
+
 ## pimtc-v17.6.0: One Point Slam as it was played, with one chance
 - There was no time for the Redemption Draw on the night. The page shows the Main Draw only, and its winner is the champion. The saved results are unchanged.
 - `SLAM_ONE_CHANCE` in `slam/config.js` switches between this and double elimination.
