@@ -114,7 +114,9 @@
       ? L("Tidak ada internet. Hasil aman di perangkat ini dan akan dikirim nanti.", "No internet. Results are safe on this device and will be sent later.")
       : (clock ? L(`Tidak ada internet. Hasil terakhir pukul ${clock}.`, `No internet. Last results at ${clock}.`) : L("Tidak ada internet. Mencoba lagi.", "No internet. Trying again."));
     else if (staff && !code) { text = L("Tamu belum melihat hasil ini. Tekan Panitia untuk mengisi kode.", "Guests can't see these results yet. Press Organiser to enter the code."); look = "bad"; }
-    else if (seen) { text = staff && dirty ? L("Mengirim ke tamu", "Sending to guests") : L("Hasil langsung", "Live results"); look = "live"; }
+    else if (seen && staff && dirty) { text = L("Mengirim ke tamu", "Sending to guests"); look = "live"; }
+    else if (seen && doc.order.length) { text = L("Hasil langsung", "Live results"); look = "live"; }
+    else if (seen && staff) { text = L("Tamu melihat daftar pemain ini", "Guests see this player list"); look = "live"; }
     el.textContent = text; el.className = `status ${look}`; el.hidden = !text;
   }
 
@@ -207,6 +209,8 @@
     texts(g);
     $("setup").hidden = !staff || Boolean(g);
     if (!$("setup").hidden) roster();
+    $("wait").hidden = Boolean(g) || (staff && !big);
+    if (!$("wait").hidden) waiting();
     for (const id of ["board", "feed", "draws", "people"]) $(id).hidden = !g;
     $("tools").hidden = !g || !staff;
     if (g) { board(g); feed(g); trees(g); people(g); if (staff) tools(g); }
@@ -240,6 +244,16 @@
     $("addBtn").textContent = L("Tambah pemain", "Add players");
     $("sampleBtn").textContent = L("Coba dengan 16 nama contoh", "Try with 16 sample names");
     $("sampleBtn").hidden = doc.names.length > 0;
+  }
+
+  /* What guests and the big screen see until there is a draw. */
+  function waiting() {
+    const n = doc.names.length;
+    $("wait").innerHTML = `<div class="soon"><div><h2>${L("Hasil langsung mulai setelah undian", "Live results start after the draw")}</h2>
+      <p>${L("Undian mulai pukul 20.00 WIB. Setelah itu, bagan dan hasil setiap poin muncul otomatis di halaman ini.", "The draw starts at 20:00 WIB. After that, the bracket and every result appear on this page by themselves.")}</p></div></div>
+      ${n ? `<div class="wrap people"><h2>${L(`${n} pemain sudah terdaftar`, `${n} ${n === 1 ? "player" : "players"} registered`)}</h2>
+      <p>${L("Daftar ini bertambah selama registrasi.", "This list grows during registration.")}</p>
+      <ul>${doc.names.map((v) => `<li><span>${esc(v)}</span></li>`).join("")}</ul></div>` : ""}`;
   }
 
   function roster() {

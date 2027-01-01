@@ -1,5 +1,9 @@
 # Changelog
 
+## pimtc-v17.5.0: what guests see before the One Point Slam draw
+- A notice says that live results start after the draw at 20.00, and the players registered so far are listed below it. Both update by themselves. The big screen shows the same.
+- "Live results" only appears once there is a draw.
+
 ## pimtc-v17.4.2: BBQ time on the One Point Slam event
 - The event entry says "With a BBQ from 20:00" (before: "Followed by a BBQ with the families").
 

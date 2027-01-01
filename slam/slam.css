@@ -54,6 +54,14 @@ button{ cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:t
 .status::before{ content:""; display:inline-block; width:10px; height:10px; margin-right:8px; border-radius:50%; background:#8893B5; }
 .status.live::before{ background:#17924F; } .status.bad{ color:#B3261E; } .status.bad::before{ background:#B3261E; }
 
+/* Before the draw: what guests can expect, and who has registered */
+.soon{ background:var(--blue); color:#fff; padding:clamp(22px,3vw,40px) var(--edge); }
+.soon > div{ max-width:1240px; margin-inline:auto; }
+.soon h2{ font-size:clamp(25px,3vw,42px); text-wrap:balance; }
+.soon p{ margin-top:10px; max-width:38em; font-size:18px; }
+.wait-draw .people{ border-top:0; padding-block:32px 46px; }
+.wait-draw .people p{ margin-top:8px; color:var(--soft); }
+
 /* Players and the draw */
 .setup{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); gap:30px 64px; padding-block:36px 64px; border-top:1px solid var(--rule); }
 .setup-in > p{ margin-top:10px; max-width:34em; color:var(--soft); }
@@ -189,6 +197,16 @@ dialog .row{ margin-top:20px; } dialog .row > button{ flex:1 1 auto; }
 .big main{ height:100vh; height:100dvh; display:flex; flex-direction:column; }
 .big:not(.playing) main{ justify-content:center; }
 .big .poster{ width:100%; }
+.big:not(.playing) .poster{ padding-block:2vh; }
+.big:not(.playing) .poster h1{ font-size:clamp(50px,6.4vw,140px); }
+.big:not(.playing) .poster img{ max-width:min(560px,31vh); }
+.big .soon > div,.big .wait-draw .people{ max-width:1700px; }
+.big .soon{ padding-inline:0; } .big .soon > div{ padding-inline:var(--edge); }
+.big .soon{ padding-block:2.4vh; } .big .soon p{ max-width:none; font-size:clamp(18px,1.5vw,30px); }
+.big .wait-draw .people{ display:block !important; padding-block:2.4vh; }
+.big .wait-draw ul{ grid-template-columns:repeat(5,minmax(0,1fr)); margin-top:10px; }
+.big .wait-draw li{ min-height:4.4vh; font-size:clamp(16px,1.25vw,26px); }
+.big .wait-draw .people p{ display:none; }
 .big .board{ flex:none; }
 .big.playing .poster img{ display:none; }
 .big .poster,.big .board > *{ max-width:1700px; }
@@ -217,7 +235,8 @@ dialog .row{ margin-top:20px; } dialog .row > button{ flex:1 1 auto; }
   .lane .side b{ font-size:24px; } .lane .side.long b{ font-size:19px; }
   .lane .side,.idle{ min-height:104px; }
   .poster{ grid-template-columns:minmax(0,1fr); text-align:center; }
-  .poster img{ max-width:290px; }
+  .poster{ gap:12px; }
+  .poster img{ max-width:170px; }
   .playing .poster img{ width:42px; }
   .club span{ display:none; }
   .duel{ grid-template-columns:minmax(0,1fr); }
