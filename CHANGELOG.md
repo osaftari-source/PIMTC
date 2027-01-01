@@ -1,5 +1,9 @@
 # Changelog
 
+## pimtc-v17.6.0: One Point Slam as it was played, with one chance
+- There was no time for the Redemption Draw on the night. The page shows the Main Draw only, and its winner is the champion. The saved results are unchanged.
+- `SLAM_ONE_CHANCE` in `slam/config.js` switches between this and double elimination.
+
 ## pimtc-v17.5.1: latest start time for One Point Slam
 - Under the draw button, the organiser sees the latest time for the first match so that the Grand Final can start at 21.00 (before: the time per point). It assumes 2 minutes per point.
 

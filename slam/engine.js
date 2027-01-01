@@ -6,6 +6,9 @@
    they were played: k is the match, w the winner. Everything else is worked out here. */
 const Slam = (() => {
   const MIN = 4, MAX = 32;
+  /* rules.oneChance: single elimination. Nobody gets a second chance, and the winner of
+     the Main Draw final is the champion. The saved results keep the same form. */
+  const rules = { oneChance: false };
 
   /* Places in the first round, spread so that byes never meet each other. */
   function places(count) {
@@ -74,6 +77,7 @@ const Slam = (() => {
       const name = { 2: "final", 4: "semi", 8: "quarter" }[top.length] || "round";
       const played = round(main, "M", evens(top), odds(top), name);
       top = played.map((m) => m.win);
+      if (rules.oneChance) continue;
       const drops = played.map((m) => m.lose);
       if (!low.length) low = drops;
       else low = round(lower, "R", low, placeDrops(drops, size, step++), top.length === 1 ? "final" : "round").map((m) => m.win);
@@ -82,10 +86,11 @@ const Slam = (() => {
 
     /* Grand Final: one point is enough for the Main Draw winner. The Redemption
        winner has to win that point and the next one. */
-    const first = play("F", 1, 0, top[0], low[0], "first");
-    final.push([first]);
+    const last = main.at(-1)?.[0];
+    const first = rules.oneChance ? last || { pair: [] } : play("F", 1, 0, top[0], low[0], "first");
+    if (!rules.oneChance) final.push([first]);
     let champion = first.w;
-    if (first.w !== undefined && first.w === first.pair[1]) {
+    if (!rules.oneChance && first.w !== undefined && first.w === first.pair[1]) {
       const second = play("F", 2, 0, top[0], low[0], "second");
       final.push([second]);
       champion = second.w;
@@ -102,7 +107,8 @@ const Slam = (() => {
       runnerUp: champion === undefined ? undefined : first.pair.find((p) => p !== champion),
       third: lower.at(-1)?.[0].l,
       played: all.filter((m) => m.w !== undefined).length,
-      least: doc.names.length * 2 - 2,
+      semis: rules.oneChance ? (main.at(-2) || []).map((m) => m.l).filter((p) => p !== undefined) : [],
+      least: rules.oneChance ? doc.names.length - 1 : doc.names.length * 2 - 2,
     };
   }
 
@@ -174,11 +180,11 @@ const Slam = (() => {
     for (let t = 0; ; t++) {
       const { open } = build(doc);
       const now = ["M", "R", "F"].map((d) => open.find((m) => m.draw === d)).filter(Boolean);
-      if (now[0].draw === "F") return t;
+      if (!now.length || now[0].draw === "F") return t;
       doc = { ...doc, log: [...doc.log, ...now.map((m) => ({ k: m.key, w: m.pair[0] }))] };
     }
   }
 
-  return { MIN, MAX, PLAN, courts, turns, build, shuffle, record, clean, addLate };
+  return { MIN, MAX, PLAN, rules, courts, turns, build, shuffle, record, clean, addLate };
 })();
 if (typeof module !== "undefined") module.exports = Slam;
