@@ -227,10 +227,12 @@
       L("Pemenang kedua draw bertemu di Grand Final, di Lapangan 1. Pemenang Main Draw cukup menang satu poin. Pemenang Redemption Draw harus menang dua poin berturut-turut.", "The winners of the two draws meet in the Grand Final, on Lapangan 1. The Main Draw winner needs one point. The Redemption Draw winner needs two in a row.")
     ].map((t) => `<p>${t}</p>`).join("")}</div>
     <div><h2>${L("Rundown acara", "Running order")}</h2><ol>${[
-      ["20.00", "Kumpul & pemanasan", "Gather and warm up"], ["20.10", "Undian & aturan main", "The draw and the rules"], ["20.15", "Main Draw & Redemption Draw", "Main Draw and Redemption Draw"],
-      ["21.00", "Grand Final", "Grand Final"], ["21.05", "Bagi hadiah & foto bersama", "Prizes and group photo"], ["21.10", "BBQ bareng keluarga", "BBQ with the families"],
-      ["22.00", "Fun tennis & ngobrol santai", "Fun tennis and a chat"], ["22.45", "Beres-beres bersama", "Tidy up together"]
-    ].map(([t, i, e]) => `<li><b>${t}</b><span>${esc(L(i, e))}</span></li>`).join("")}</ol></div>`;
+      ["19.00", "Registrasi & persiapan BBQ", "Registration and BBQ set-up"],
+      ["19.30", "Kumpul, pemanasan & mulai bakar-bakar", "Gather, warm up and light the grill"],
+      ["20.00", "One Point Slam dimulai: undian & aturan main", "One Point Slam starts: the draw and the rules"],
+      ["20.15", "Main Draw (Lapangan 1) dan Redemption Draw (Lapangan 2)", "Main Draw (Lapangan 1) and Redemption Draw (Lapangan 2)"],
+      ["21.00", "Grand Final (Lapangan 1)", "Grand Final (Lapangan 1)"]
+    ].map(([t, i, e]) => `<li><b>${t}</b><span>${esc(L(i, e))}</span></li>`).join("")}</ol><p>${L("BBQ mulai 20.00: makan bareng sambil nonton pertandingan.", "BBQ from 20:00: eat together while you watch the matches.")}</p></div>`;
     if (g) return;
     $("setupTitle").textContent = L("Daftar pemain", "Players");
     $("setupHelp").textContent = L("Tulis satu nama per baris, atau tempel daftar dari WhatsApp. Nomor di depan nama dihapus otomatis.", "Write one name per line, or paste a list from WhatsApp. Numbers in front of names are removed.");
