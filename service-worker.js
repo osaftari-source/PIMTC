@@ -1,4 +1,4 @@
-const CACHE_NAME = "pimtc-v17-3-2";
+const CACHE_NAME = "pimtc-v17-4-0";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,16 +6,16 @@ const APP_SHELL = [
   "./robots.txt",
   "./sitemap.xml",
   "./css/style.css",
-  "./css/style.css?v=17.3.2",
+  "./css/style.css?v=17.4.0",
   "./js/app.js",
-  "./js/app.js?v=17.3.2",
-  "./js/ball.js?v=17.3.2",
-  "./js/scenes.js?v=17.3.2",
+  "./js/app.js?v=17.4.0",
+  "./js/ball.js?v=17.4.0",
+  "./js/scenes.js?v=17.4.0",
   "./slam/",
-  "./slam/slam.css?v=17.3.2",
-  "./slam/config.js?v=17.3.2",
-  "./slam/engine.js?v=17.3.2",
-  "./slam/slam.js?v=17.3.2",
+  "./slam/slam.css?v=17.4.0",
+  "./slam/config.js?v=17.4.0",
+  "./slam/engine.js?v=17.4.0",
+  "./slam/slam.js?v=17.4.0",
   "./slam/figtree.woff2",
   "./slam/one.webp",
   "./slam/gold.webp",
@@ -96,6 +96,23 @@ self.addEventListener("fetch", (event) => {
         return res;
       }))
     );
+    return;
+  }
+
+  // One Point Slam changes close to the event: newest first, the saved copy when offline or slow.
+  if (url.origin === self.location.origin && url.pathname.includes("/slam/")) {
+    event.respondWith((async () => {
+      const cached = await caches.match(request);
+      const fresh = fetch(request).then((res) => {
+        if (res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        }
+        return res;
+      });
+      if (!cached) return fresh;
+      return Promise.race([fresh.catch(() => cached), new Promise((resolve) => setTimeout(() => resolve(cached), 4000))]);
+    })());
     return;
   }
 

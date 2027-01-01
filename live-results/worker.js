@@ -2,7 +2,9 @@
    Durable Object. Anyone can read the results. Only someone with the organiser code
    can change them. The code is the Worker's secret ORGANISER_CODE, never in this file.
 
-   GET                          -> { rev, doc }
+   GET ?v=32                    -> { rev, doc }. Without v=32 (pages from before 32 players
+                                   were possible) a draw of more than 20 comes back empty,
+                                   because those pages would show it wrongly.
    POST { code, check: true }   -> 200 or 403
    POST { code, base, doc }     -> { rev }, 403 for a wrong code, or 409 { rev, doc }
                                    when another device has saved since version `base` */
@@ -24,7 +26,7 @@ function same(a, b) {
 }
 
 const isDraw = (d) => d && ["names", "order", "log"].every((k) => Array.isArray(d[k]))
-  && d.names.length <= 20 && d.names.every((n) => typeof n === "string" && n.length <= 40) && d.log.length <= 60;
+  && d.names.length <= 32 && d.names.every((n) => typeof n === "string" && n.length <= 40) && d.log.length <= 63;
 
 export class Results extends DurableObject {
   async read() {
@@ -42,7 +44,11 @@ export class Results extends DurableObject {
 export default {
   async fetch(request, env) {
     const results = env.RESULTS.get(env.RESULTS.idFromName("one-point-slam-2027"));
-    if (request.method === "GET") return reply(await results.read());
+    if (request.method === "GET") {
+      const now = await results.read();
+      const old = new URL(request.url).searchParams.get("v") !== "32" && now.doc?.names.length > 20;
+      return reply(old ? { rev: now.rev, doc: { names: [], order: [], log: [] } } : now);
+    }
     if (request.method !== "POST") return reply({ error: "GET or POST" }, 405);
     const text = await request.text();
     if (text.length > MAX_BYTES) return reply({ error: "too large" }, 413);
@@ -50,6 +56,7 @@ export default {
     try { body = JSON.parse(text); } catch { return reply({ error: "not JSON" }, 400); }
     if (!env.ORGANISER_CODE || !same(body?.code ?? "", env.ORGANISER_CODE)) return reply({ error: "wrong code" }, 403);
     if (body.check) return reply({ ok: true });
+    if (body.v !== 32 && (await results.read()).doc?.names.length > 20) return reply({ error: "reload the page" }, 426);
     if (!isDraw(body.doc) || !Number.isInteger(body.base)) return reply({ error: "not a draw" }, 400);
     const { names, order, log } = body.doc;
     const out = await results.write(body.base, { names, order, log });

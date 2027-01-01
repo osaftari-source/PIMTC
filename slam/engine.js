@@ -5,7 +5,7 @@
    order holds player numbers in their drawn places. log holds the points in the order
    they were played: k is the match, w the winner. Everything else is worked out here. */
 const Slam = (() => {
-  const MIN = 4, MAX = 20;
+  const MIN = 4, MAX = 32;
 
   /* Places in the first round, spread so that byes never meet each other. */
   function places(count) {
@@ -172,7 +172,8 @@ const Slam = (() => {
   function turns(n) {
     let doc = { names: Array(n).fill(""), order: shuffle(n), log: [] };
     for (let t = 0; ; t++) {
-      const g = build(doc), now = courts(doc).map((key) => g.open.find((m) => m.key === key));
+      const { open } = build(doc);
+      const now = ["M", "R", "F"].map((d) => open.find((m) => m.draw === d)).filter(Boolean);
       if (now[0].draw === "F") return t;
       doc = { ...doc, log: [...doc.log, ...now.map((m) => ({ k: m.key, w: m.pair[0] }))] };
     }
