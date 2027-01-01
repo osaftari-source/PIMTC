@@ -1,5 +1,8 @@
 # Changelog
 
+## pimtc-v17.4.2: BBQ time on the One Point Slam event
+- The event entry says "With a BBQ from 20:00" (before: "Followed by a BBQ with the families").
+
 ## pimtc-v17.4.1: One Point Slam rundown matches the poster
 - The rundown on the `slam/` page starts with registration at 19.00 and ends with the Grand Final at 21.00. The BBQ runs from 20.00 alongside the matches.
 
