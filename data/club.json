@@ -63,6 +63,18 @@
   },
   "tournaments": [
     {
+      "title": "One Point Slam, Second Chance Edition",
+      "about": "One point per match, drawn at random. Time ran out for the Redemption Draw, so everyone had one chance: lose once and you were out.",
+      "when": "1 January 2027",
+      "who": "16 players, 15 matches",
+      "champion": "Azwarni Islamiah (Mia)",
+      "runnerUp": "Zulfajri Ery Syahputra",
+      "photo": "media/one-point-slam-2027.jpg",
+      "photoText": "The gold number 1 of the One Point Slam on a blue court",
+      "link": "slam/",
+      "linkText": "Bracket and results"
+    },
+    {
       "title": "PIMTC 500 Men's Doubles",
       "about": "Pairs drawn at random, two groups, then semifinals and a final.",
       "when": "25 June to 21 July 2026",
