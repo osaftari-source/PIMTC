@@ -1,5 +1,8 @@
 # Changelog
 
+## pimtc-v17.4.1: One Point Slam rundown matches the poster
+- The rundown on the `slam/` page starts with registration at 19.00 and ends with the Grand Final at 21.00. The BBQ runs from 20.00 alongside the matches.
+
 ## pimtc-v17.4.0: One Point Slam for up to 32 players
 - The draw takes 4 to 32 players (before: 20). With 17 to 31 players some get a bye in the first round; with 16 or 32 nobody does.
 - On the big screen, finished rounds make room for the next ones, and a Main Draw with more than 8 first matches is shown in two halves.
